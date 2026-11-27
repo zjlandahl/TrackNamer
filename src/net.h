@@ -5,8 +5,8 @@
  * Works on MacTCP and on Open Transport (via its MacTCP compatibility),
  * which is what the LC 575 runs (System 7.6.1 + OT).
  *
- * All calls are synchronous for now (Phase 1 spike); every blocking call
- * has a timeout in seconds.
+ * Blocking calls have a timeout in seconds and can be canceled through the
+ * idle proc (NetSetIdleProc).
  */
 #ifndef NET_H
 #define NET_H
@@ -22,6 +22,12 @@ typedef struct NetConn {
 
 OSErr NetInit(void);
 void NetShutdown(void);
+
+/* Called repeatedly while waiting on the network. Return nonzero to cancel
+   (the call then fails with userCanceledErr). The app uses this to handle
+   update events and Cmd-period. NULL = just yield to other processes. */
+typedef int (*NetIdleProc)(void);
+void NetSetIdleProc(NetIdleProc idle);
 
 /* Our own IP address (host order as a 32-bit value). */
 OSErr NetMyAddr(unsigned long *addr);

@@ -239,7 +239,14 @@ Each phase ends with its acceptance criteria met and a short note in **Status**.
   all 3 ProG and all 3 STR# rebuilt byte-for-byte (including the player's
   "Audio CD"/"Track %2d" defaults). Also cross-compiles for 68k with no
   warnings and no floating point (~6.4 KB).
-- Phase 3: next.
+- Phase 3: **built, awaiting hardware test** (`docs/phase3-checklist.md`).
+  TrackNamer 0.3d (`./build-mac.sh` in WSL; 66 KB): status window, auto
+  lookup at launch and on disc insert, Cmd-L, Cmd-./Esc cancel (async MacTCP
+  calls + abort), pick-one dialog for multiple matches, Keep/Replace alert for
+  named discs (Keep is the default), player-running guard with Try Again,
+  backup to `CD Remote Programs.bak` before every save, automatic restore on
+  any failure, damaged IndX = refuse. Replacing titles also resets that
+  disc's play program to default, because titles are stored in play order.
 
 ## Decisions log
 - 2026-11-27: Phase 0 host tooling in Python (stdlib only); TOC fixtures are a
@@ -255,6 +262,8 @@ Each phase ends with its acceptance criteria met and a short note in **Status**.
 - 2026-11-27: Text that isn't valid UTF-8 is decoded as Windows-1252 rather
   than turned into '?'s (mis-submitted CDDB entries are usually Latin-1).
   Missing track titles get the player's own "Track %2d" default.
+- 2026-11-27: Unnamed entries (player defaults) are filled in without asking;
+  named entries ask Keep/Replace, default Keep.
 - 2026-11-27: Phase 2 round-trip target is resource *contents* (IndX/ProG/STR#
   bytes), not whole-fork layout, which the Resource Manager owns.
 - 2026-11-27: A disc entry still holding the player's defaults ("Audio CD",

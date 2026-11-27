@@ -239,12 +239,58 @@ static pascal void DNRDone(HostInfo *info, char *userData)
 
 /* ------------------------------------------------------------ helpers */
 
+static NetIdleProc gIdle;
+
+void NetSetIdleProc(NetIdleProc idle)
+{
+    gIdle = idle;
+}
+
+/* Default idle: give time to other processes and Open Transport. */
+static int DefaultIdle(void)
+{
+    EventRecord ev;
+    WaitNextEvent(0, &ev, 1, NULL);
+    return 0;
+}
+
+static int Idle(void)
+{
+    return gIdle ? gIdle() : DefaultIdle();
+}
+
 static OSErr Call(TCPiopb *pb, short code, long stream)
 {
     pb->ioCRefNum = gIPP;
     pb->csCode = code;
     pb->tcpStream = stream;
     return PBControlSync((ParmBlkPtr)pb);
+}
+
+/* Issue a TCP command asynchronously and wait for it, calling the idle proc.
+   If the idle proc asks to cancel, the stream is aborted, which completes
+   the pending command; we still wait for that, because MacTCP owns `pb`
+   until then. */
+static OSErr CallWait(TCPiopb *pb, short code, long stream)
+{
+    int canceled = 0;
+    OSErr err;
+    pb->ioCRefNum = gIPP;
+    pb->csCode = code;
+    pb->tcpStream = stream;
+    pb->ioCompletion = NULL;
+    err = PBControlAsync((ParmBlkPtr)pb);
+    if (err != noErr)
+        return err;
+    while (pb->ioResult > 0) {
+        if (!canceled && Idle()) {
+            TCPiopb ab;
+            canceled = 1;
+            memset(&ab, 0, sizeof ab);
+            Call(&ab, TCPAbort, stream);
+        }
+    }
+    return canceled ? userCanceledErr : pb->ioResult;
 }
 
 const char *NetErrStr(OSErr err)
@@ -267,6 +313,7 @@ const char *NetErrStr(OSErr err)
     case outOfMemory: return "resolver out of memory";
     case resNotFound: return "no name resolver ('dnrp') found";
     case memFullErr: return "out of memory";
+    case userCanceledErr: return "canceled";
     default: return "error";
     }
 }
@@ -318,27 +365,44 @@ OSErr NetMyAddr(unsigned long *addr)
     return err;
 }
 
+/* Static, not on the stack: if a lookup is canceled or times out, the
+   resolver still writes its answer here later. */
+static HostInfo gHostInfo;
+static volatile char gResolveDone = 1;
+
 OSErr NetResolve(const char *host, unsigned long *addr, short timeoutSecs)
 {
-    HostInfo info;
-    volatile char done = 0;
-    unsigned long deadline = TickCount() + (unsigned long)timeoutSecs * 60;
+    static char name[256];
+    unsigned long deadline;
     long rc;
 
-    memset(&info, 0, sizeof info);
-    rc = CallDNR(STRTOADDR, (long)host, (long)&info, (long)DNRDone, (long)&done);
+    /* an earlier abandoned lookup must finish before we reuse its buffers */
+    deadline = TickCount() + 30 * 60;
+    while (!gResolveDone && TickCount() < deadline)
+        if (Idle())
+            return userCanceledErr;
+    if (!gResolveDone)
+        return dnrErr;
+
+    strncpy(name, host, sizeof name - 1);
+    memset(&gHostInfo, 0, sizeof gHostInfo);
+    gResolveDone = 0;
+    rc = CallDNR(STRTOADDR, (long)name, (long)&gHostInfo, (long)DNRDone, (long)&gResolveDone);
     if ((short)rc == cacheFault) {  /* lookup in progress: wait for DNRDone */
-        while (!done && TickCount() < deadline) {
-            EventRecord ev;
-            WaitNextEvent(0, &ev, 1, NULL);  /* null events only; lets OT run */
+        deadline = TickCount() + (unsigned long)timeoutSecs * 60;
+        while (!gResolveDone) {
+            if (Idle())
+                return userCanceledErr;
+            if (TickCount() >= deadline)
+                return commandTimeout;
         }
-        if (!done)
-            return commandTimeout;
-        rc = info.rtnCode;
+        rc = gHostInfo.rtnCode;
+    } else {
+        gResolveDone = 1;  /* answered at once (cache hit or dotted quad) */
     }
     if ((short)rc != noErr)
         return (short)rc;
-    *addr = info.addr[0];
+    *addr = gHostInfo.addr[0];
     return noErr;
 }
 
@@ -370,7 +434,7 @@ OSErr NetConnect(NetConn *c, unsigned long addr, unsigned short port, short time
     pb.csParam.open.commandTimeoutValue = timeoutSecs;
     pb.csParam.open.remoteHost = addr;
     pb.csParam.open.remotePort = port;
-    if ((err = Call(&pb, TCPActiveOpen, c->stream)) != noErr) {
+    if ((err = CallWait(&pb, TCPActiveOpen, c->stream)) != noErr) {
         NetClose(c);
         return err;
     }
@@ -392,7 +456,7 @@ OSErr NetSend(NetConn *c, const char *data, unsigned short len)
     pb.csParam.send.validityFlags = 0xC0;
     pb.csParam.send.pushFlag = 1;
     pb.csParam.send.wdsPtr = (Ptr)wds;
-    return Call(&pb, TCPSend, c->stream);
+    return CallWait(&pb, TCPSend, c->stream);
 }
 
 OSErr NetSendLine(NetConn *c, const char *line)
@@ -437,7 +501,7 @@ OSErr NetRecvLine(NetConn *c, char *buf, short bufSize, short timeoutSecs)
         pb.csParam.receive.commandTimeoutValue = timeoutSecs;
         pb.csParam.receive.rcvBuff = c->line + c->lineLen;
         pb.csParam.receive.rcvBuffLen = sizeof c->line - c->lineLen;
-        if ((err = Call(&pb, TCPRcv, c->stream)) != noErr)
+        if ((err = CallWait(&pb, TCPRcv, c->stream)) != noErr)
             return err;
         c->lineLen += pb.csParam.receive.rcvBuffLen;  /* bytes actually received */
     }
