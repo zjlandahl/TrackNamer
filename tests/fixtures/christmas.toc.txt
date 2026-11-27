@@ -1,0 +1,19 @@
+# tocdump v1
+# disc: Mannheim Steamroller - Christmas
+# driver ref -36, drive 5
+first 1
+last 11
+track 1 00:02:00 audio  # ctrl $00
+track 2 03:45:03 audio  # ctrl $00
+track 3 07:29:24 audio  # ctrl $00
+track 4 10:06:61 audio  # ctrl $00
+track 5 12:51:03 audio  # ctrl $00
+track 6 16:26:63 audio  # ctrl $00
+track 7 18:51:42 audio  # ctrl $00
+track 8 20:58:69 audio  # ctrl $00
+track 9 22:28:30 audio  # ctrl $00
+track 10 24:10:40 audio  # ctrl $00
+track 11 28:35:51 audio  # ctrl $00
+leadout 34:04:59
+# type 2 raw csParam bytes: 34 04 59 00 00
+

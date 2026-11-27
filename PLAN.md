@@ -220,24 +220,22 @@ Each phase ends with its acceptance criteria met and a short note in **Status**.
 - Keep commits small, with messages that name the phase.
 
 ## Status
-- Phase 0: **in progress, waiting on Burt** (see `docs/phase0-checklist.md`).
-  Done without the Mac (2026-11-27):
-  - `tools/rsrcfork.py` + `tools/cdrp_dump.py`: resource-fork reader/writer and
-    "CD Remote Programs" dumper that auto-tests the §4.4 unknowns against TOCs.
-    Cross-checked against Retro68 `Rez`/`ResInfo`. Self-tests: `python tools/test_tools.py`.
-  - `tools/tocdump/`: TOCDump, a Retro68 console app that dumps the TOC from
-    `.AppleCD` to `TOC dump.txt`. Builds; **not yet run on real hardware**.
-  - `tools/gnudb_lookup.py`: TOC file → disc ID → GnuDB query/read transcript.
-  - Disc ID algorithm and anonymous hello confirmed against the live server
-    (`docs/research.md` §1–2).
-  - TOCDump ran on the real LC 575 (drive 5); ReadTOC type 2 layout confirmed;
-    first real GnuDB lookup captured (Christmas in the Aire).
-  Remaining: a "CD Remote Programs" file with titles entered by hand, plus
-  TOCs for 1–2 more discs → settle §4.4 unknowns 1–3.
+- Phase 0: **done 2026-11-27.** All §4.4 unknowns settled against a real database
+  from the LC 575 (`docs/research.md` §4): IndX length = lead-out address as
+  BCD M:S:F; STR# count = 1 + n; version `$1214`. TOCDump runs on the LC 575
+  (drive 5); a real GnuDB lookup is captured. Host tools: `tools/` (self-tests:
+  `python tools/test_tools.py`). Still open from §7: OS version / OT (Q2) and
+  disc title format (Q3).
+- Phase 1: Retro68 builds and runs on the LC 575 (TOCDump), and the build-transfer
+  method is settled (`tools/xfer_server.py`). Remaining: the TCP banner spike.
 
 ## Decisions log
 - 2026-11-27: Phase 0 host tooling in Python (stdlib only); TOC fixtures are a
   small text format (`docs/research.md` §5) written directly by TOCDump.
+- 2026-11-27: Phase 2 round-trip target is resource *contents* (IndX/ProG/STR#
+  bytes), not whole-fork layout, which the Resource Manager owns.
+- 2026-11-27: A disc entry still holding the player's defaults ("Audio CD",
+  "Track %2d") counts as unnamed; overwrite it without the replace/skip prompt.
 - 2026-11-27: Default CDDB hello is `tracknamer localhost`; GnuDB accepts it
   (no email required). Still a pref.
 - 2026-11-27: Find the CD's drive number from the drive queue rather than

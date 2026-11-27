@@ -89,6 +89,21 @@ class Tests(unittest.TestCase):
             h = encode_binhex("CD Remote Programs", b"rsrc", b"RSED", 0, b"", rsrc)
             self.assertEqual(load_fork(h), ("BinHex", rsrc))
 
+    def test_real_lc575_database(self):
+        # Written by AppleCD Audio Player on Burt's LC 575 (2026-11-27).
+        fx = os.path.join(HERE, "..", "tests", "fixtures")
+        out = io.StringIO()
+        with redirect_stdout(out):
+            cdrp_dump.main(["x", os.path.join(fx, "CD_Remote_Programs_1.bin"), "--toc",
+                            os.path.join(fx, "christmas_in_the_aire.toc.txt"),
+                            os.path.join(fx, "christmas.toc.txt")])
+        text = out.getvalue()
+        self.assertIn("version $1214, 3 CDs", text)
+        self.assertEqual(text.count("(= 1 + tracks? True)"), 3)
+        self.assertIn("lead-out address, BCD M:S:F: christmas_in_the_aire.toc.txt, christmas.toc.txt",
+                      text)
+        self.assertIn("'Track  1'", text)  # player's default title: two spaces
+
     def test_disc_id_matches_gnudb(self):
         # GnuDB itself computed d50ad513 for these offsets
         # (tests/fixtures/gnudb_session_nomatch.txt). Lead-out = 2775 s.

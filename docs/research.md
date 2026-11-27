@@ -50,15 +50,32 @@ queue for `dQRefNum == driver refNum` (Sprocket hard-codes 1).
 hard-coding 1 would have failed. TOCDump ran correctly on real hardware
 (`tests/fixtures/christmas_in_the_aire.toc.txt`).
 
-## 4. "CD Remote Programs" unknowns (PLAN §4.4) — all OPEN
-1. Meaning/encoding of the `IndX` length field.
-2. `STR#` count = 1 + tracks.
-3. `IndX` version written by the LC 575's AppleCD Audio Player.
+## 4. "CD Remote Programs" format — CONFIRMED (2026-11-27)
+Fixture: `tests/fixtures/CD_Remote_Programs_1.bin` (MacBinary, written by
+AppleCD Audio Player on the LC 575, 3 discs) with TOCs
+`christmas_in_the_aire.toc.txt` and `christmas.toc.txt`. Locked in by
+`test_real_lc575_database`.
 
-`tools/cdrp_dump.py <file> --toc *.toc.txt` answers all three automatically:
-it prints the version, checks the `STR#` count, and tests each candidate
-length meaning (lead-out address / lead-out − 150 / lead-out − track 1 start,
-as BCD or as a binary frame count) against the TOC of the same disc.
+1. **`IndX` length = the lead-out address in BCD M:S:F**, i.e. exactly the 3
+   bytes ReadTOC type 2 returns (`43 49 08` ↔ lead-out 43:49:08; `34 04 59` ↔
+   34:04:59). Not lead-out − 2 s, not a binary block count. 2 of 2 discs.
+2. **`STR#` count = 1 + tracks** (3 of 3 entries). String 1 = disc title.
+3. **`IndX` version = `$1214`**, same as the technote.
+
+Also observed:
+- File type `ProG`, creator `SamB`, Finder flags `$0100`; empty data fork.
+  Use these when creating the file.
+- `ProG` track numbers are BCD (`01 10`, `01 11`, `01 12` for tracks 10–12).
+- The player adds an entry for **every disc inserted**, named or not. Its
+  defaults are `Audio CD` and `Track  1` … `Track 14` (`"Track %2d"`, two
+  spaces before single digits). An entry still holding these defaults is
+  safe to overwrite without asking.
+- Resource IDs look random (32027, 20459, 30752), consistent with `Unique1ID`.
+- Entries are in insertion order; new discs are appended.
+- All resources have attrs 0 and no names. The Resource Manager stores data
+  in creation order and leaves scratch bytes in the header and map, so the
+  fork layout is not reproducible and doesn't need to be. Resource
+  **contents** rebuild byte-for-byte from their decoded fields.
 
 ## 5. TOC text format (`*.toc.txt`, written by TOCDump)
 ```
