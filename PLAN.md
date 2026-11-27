@@ -239,7 +239,8 @@ Each phase ends with its acceptance criteria met and a short note in **Status**.
   all 3 ProG and all 3 STR# rebuilt byte-for-byte (including the player's
   "Audio CD"/"Track %2d" defaults). Also cross-compiles for 68k with no
   warnings and no floating point (~6.4 KB).
-- Phase 3: **built, awaiting hardware test** (`docs/phase3-checklist.md`).
+- Phase 3: **hardware test passed per Burt (2026-11-27)**; byte-level check of the
+  saved database + .bak still pending (`docs/phase3-checklist.md` step 10).
   TrackNamer 0.3d (`./build-mac.sh` in WSL; 66 KB): status window, auto
   lookup at launch and on disc insert, Cmd-L, Cmd-./Esc cancel (async MacTCP
   calls + abort), pick-one dialog for multiple matches, Keep/Replace alert for
