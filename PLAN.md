@@ -1,0 +1,249 @@
+# TrackNamer — Project Plan
+
+A small classic Mac OS application for a **Macintosh LC 575** that looks up the
+inserted audio CD in **GnuDB** (the free CDDB/FreeDB successor) and writes the
+disc and track titles into Apple's own **"CD Remote Programs"** database, so
+**AppleCD Audio Player** shows real names with no changes to the player.
+
+This file is the source of truth for the project. Claude Code: read it fully
+before starting, work phase by phase, and update the **Status** and
+**Decisions log** sections as you go.
+
+---
+
+## 1. Goals and non-goals
+
+**Goals**
+- One-click flow: insert CD → launch TrackNamer → titles saved → open AppleCD Audio Player.
+- Runs on real hardware: LC 575 (68LC040, **no FPU**), System 7.6.1 or Mac OS 8.1, Ethernet.
+- Writes valid `IndX` / `ProG` / `STR#` resources exactly as AppleCD Audio Player expects.
+- Never corrupts an existing "CD Remote Programs" file (back it up, write safely).
+
+**Non-goals (v1)**
+- No HTTPS, no MusicBrainz, no proxy server.
+- No submitting data back to GnuDB.
+- No startup extension (INIT) that runs automatically on CD insert. Possible v2.
+- No PowerPC build. 68k only (a 68k app also runs on PPC Macs).
+
+---
+
+## 2. Target environment
+
+| Item | Value |
+|---|---|
+| Machine | Macintosh LC 575, 68LC040 @ 33 MHz, no FPU |
+| OS | System 7.6.1 or Mac OS 8.1 (max for this machine) |
+| Networking | Open Transport preferred; MacTCP API as fallback (see Phase 1 spike) |
+| CD drive | Internal AppleCD, driver `.AppleCD` |
+| Toolchain | **Retro68** (GCC cross-compiler for 68k classic Mac), built on the dev Mac |
+| Emulator for dev | QEMU `q800` (Quadra 800, 68040) with Mac OS 7.6.1/8.1 for networking + UI; Basilisk II as an alternative |
+
+**Compiler rules:** no floating point anywhere (build with soft-float or just avoid
+`float`/`double`). Plain C (C99 subset Retro68 handles well). Keep the binary small.
+
+---
+
+## 3. Architecture
+
+```
+src/
+  main.c          App shell: menu bar, one window, status text, event loop
+  cdtoc.c/.h      Read TOC from .AppleCD driver -> struct DiscTOC
+  discid.c/.h     CDDB disc ID + Apple disc length from DiscTOC (pure logic)
+  net.c/.h        TCP connect/send/recv-line abstraction (OT or MacTCP backend)
+  cddb.c/.h       CDDB protocol client: hello, proto, query, read; xmcd parser (pure logic)
+  charset.c/.h    UTF-8 -> MacRoman conversion table (pure logic)
+  cdremote.c/.h   Read/modify "CD Remote Programs" via Resource Manager
+  prefs.c/.h      Server host/port, hello user string, title format
+tests/
+  host/           Native (macOS/Linux) unit tests for the pure-logic modules
+  fixtures/       Saved TOCs, server responses, sample CD Remote Programs files
+docs/
+  research.md     Notes and confirmed facts (see Phase 0)
+```
+
+Keep everything that isn't Toolbox-dependent (`discid`, `cddb` parsing, `charset`,
+the byte-level resource builders in `cdremote`) **pure C with no Mac headers**, so
+it compiles and is unit-tested on the host machine. This is where most bugs will be,
+and testing on the LC 575 is slow.
+
+---
+
+## 4. Reference specs
+
+### 4.1 Reading the TOC (`.AppleCD` driver)
+- `OpenDriver("\p.AppleCD", &refNum)`, then `PBControl` with `csCode = 100` (ReadTOC).
+  - type 1 → first and last track numbers (BCD)
+  - type 2 → lead-out address, MSF (BCD)
+  - type 3 → start address (MSF, BCD) for each track
+- Apple sample code that does this: **Sprocket Invaders `CD_Utils.c`** (Apple developer archive). Use it as the reference.
+- Convert all BCD → binary right away; `DiscTOC` stores frames (1/75 s) as integers.
+
+### 4.2 CDDB disc ID (standard algorithm)
+- `offset[i]` = track start in frames, **including the 150-frame (2 s) lead-in**.
+- `n = Σ digitsum(offset[i] / 75)` across tracks
+- `t = leadout_secs − first_track_secs`
+- `discid = ((n % 0xFF) << 24) | (t << 8) | num_tracks`
+- Test against known IDs (several real discs + published examples) before going near the network.
+
+### 4.3 CDDB protocol (GnuDB)
+- Host `gnudb.gnudb.org`, CDDBP on TCP **8880** (888 also documented). HTTP mode
+  `GET /~cddb/cddb.cgi?cmd=...&hello=...&proto=...` on port 80 is an alternative.
+- Session: banner (`200`/`201`) → `cddb hello <user> <host> TrackNamer <ver>` →
+  `proto 6` → `cddb query <discid> <ntrks> <off1> … <offN> <nsecs>` → `cddb read <categ> <discid>` → `quit`.
+- Query responses: `200` exact match (single line), `210`/`211` multiple/inexact list
+  ending in a `.` line, `202` no match, `4xx/5xx` errors.
+- Read response: xmcd format ending in `.` line. Keys: `DTITLE=Artist / Album`,
+  `TTITLEn=` (0-based). **Keys can repeat. Concatenate values for repeated keys.**
+  Ignore `#` comment lines.
+- Use `proto 6` (UTF-8) and convert to MacRoman in `charset.c`. Characters with no
+  MacRoman equivalent become `?`.
+- **Verify in Phase 0:** whether GnuDB wants a particular `hello` user format (some
+  servers ask for an email address). Make it a pref.
+
+### 4.4 "CD Remote Programs" (Apple Technote DV 25)
+File: `System Folder:Preferences:CD Remote Programs` (find with `FindFolder(kOnSystemDisk, kPreferencesFolderType, …)`). Resource file, big-endian.
+
+**`IndX` ID 128**, only one in the file:
+| Offset | Size | Field |
+|---|---|---|
+| 0 | 2 | Version (example `$1214`, meaning undocumented. **Keep the existing value; use `$1214` for new files**) |
+| 2 | 2 | Number of CDs |
+| 4+6i | 1 | Track count (binary) |
+| 5+6i | 3 | Disc length: minutes, seconds, blocks (1/75 s), **BCD** |
+| 8+6i | 2 | Resource ID shared by this CD's `ProG` and `STR#` (from `Unique1ID`) |
+
+**`ProG`**, ID = the CD's ID: 2-byte track count (binary), then per position 1 byte
+play flag (`01` play / `00` skip) + 1 byte track number (BCD). Default: tracks 1…n, all `01`.
+
+**`STR#`**, same ID: 2-byte count, then Pascal strings. String 1 = disc title;
+strings 2…n+1 = track titles in `ProG` play order. Count is presumably `1 + n`.
+Max 255 bytes per string.
+
+**Unconfirmed: settle in Phase 0 against a real file, not the technote:**
+1. Exactly which "length" goes in `IndX`: the lead-out address, or lead-out minus the
+   2 s lead-in, or lead-out minus the first track start. The technote also has a
+   template that labels it "Number of blocks on CD" as hex, which conflicts with
+   the BCD text.
+2. That the `STR#` count is `1 + n`.
+3. The `IndX` version value the LC 575's AppleCD Audio Player writes.
+
+---
+
+## 5. Phases
+
+Each phase ends with its acceptance criteria met and a short note in **Status**.
+
+### Phase 0: Ground truth (needs Burt at the LC 575)
+- [ ] Burt enters titles for 2–3 real CDs by hand in AppleCD Audio Player, then copies
+      "CD Remote Programs" off the Mac (keep the resource fork: StuffIt, MacBinary, or
+      a disk image) into `tests/fixtures/`.
+- [ ] For the same CDs, capture the TOC (a tiny TOC-dump test app, or an existing tool) → `tests/fixtures/*.toc.txt`.
+- [ ] Write a host-side dumper (Python is fine) that parses the resource fork and prints
+      `IndX`/`ProG`/`STR#`. Use it to settle the three unknowns in §4.4.
+- [ ] Look up those same discs on GnuDB from a modern machine (`nc gnudb.gnudb.org 8880`),
+      save the transcripts to `tests/fixtures/`. Confirm the `hello` requirements.
+- **Done when:** `docs/research.md` records confirmed answers to the §4.4 unknowns and the
+  hello format, with fixtures that prove them.
+
+### Phase 1: Toolchain and networking spike
+- [ ] Retro68 builds a 68k "Hello" app that runs in QEMU q800 and on the LC 575.
+- [ ] Spike: open a TCP connection to `gnudb.gnudb.org:8880` and show the banner line.
+      Try **Open Transport** first. If linking OT for 68k under Retro68 is a problem,
+      switch to the **MacTCP** driver API (`.IPP`), which also works on OT systems.
+      Write the choice in the Decisions log.
+- [ ] Settle the build-to-Mac transfer method (see §7) and write it in the README.
+- **Done when:** the banner appears on the real LC 575.
+
+### Phase 2: Pure-logic core (host-tested)
+- [ ] `discid.c`: CDDB ID + Apple length, tested against Phase 0 fixtures.
+- [ ] `cddb.c`: response-code handling, multi-match list parsing, xmcd parsing
+      (repeated keys, comments, missing tracks, `DTITLE` without ` / `).
+- [ ] `charset.c`: UTF-8 → MacRoman, including malformed input.
+- [ ] `cdremote` builders: produce `IndX` entry / `ProG` / `STR#` byte buffers; round-trip
+      the Phase 0 fixture files byte-for-byte.
+- **Done when:** `make test` passes on the host with every fixture covered.
+
+### Phase 3: Mac integration
+- [ ] `cdtoc.c`: read the real TOC; show the disc ID and track count in the window.
+- [ ] `net.c` + `cddb.c`: full lookup with a timeout and the ability to cancel (Cmd-.).
+- [ ] Multiple matches: show a simple list dialog to pick one.
+- [ ] `cdremote.c` write path:
+  - Refuse to write while AppleCD Audio Player is running (check the Process Manager); tell the user to quit it.
+  - Back up the file first (`CD Remote Programs.bak`, one copy kept).
+  - Create the file with an empty `IndX` (version `$1214`) if it doesn't exist.
+  - If the disc is already present (same length + track count): ask to replace or skip.
+  - Get a new ID with `Unique1ID` for both `ProG` and `STR#`. Call `ChangedResource`/`UpdateResFile`. Check `ResError` after every call.
+- **Done when:** on the LC 575, a disc looked up by TrackNamer shows correct names in
+  AppleCD Audio Player, and the discs Burt entered by hand are untouched.
+
+### Phase 4: Polish
+- [ ] Prefs dialog: server, port, hello user, disc title format (`Album` vs `Artist – Album`).
+- [ ] Clear errors: no CD, audio-less CD, no network/DNS, server error, no match.
+- [ ] Truncate titles over 255 bytes cleanly (never split a multi-byte character before conversion).
+- [ ] About box, icon, `SIZE` resource with a sensible memory partition (aim for ≤ 512 KB).
+- [ ] README: install, usage, building.
+
+### Phase 5 (optional, later)
+- Batch mode: queue several discs. Background-only helper or INIT that runs on CD insert.
+  Optional HTTP mode as a fallback if port 8880 is ever blocked.
+
+---
+
+## 6. Risks
+
+| Risk | Mitigation |
+|---|---|
+| `IndX` length field meaning differs from the technote | Phase 0 settles it against real files before any write code |
+| Corrupting the user's existing database | Backup, refuse while the player is running, round-trip tests, `ResError` checks |
+| OT linking for 68k is awkward under Retro68 | MacTCP fallback, decided in the Phase 1 spike |
+| GnuDB changes rules or goes away | Server/port in prefs; HTTP mode later; a modern-side proxy is a possible v2 |
+| CD audio/TOC doesn't work in the emulator | TOC code is tested only on real hardware; everything else in the emulator or on the host |
+| Apple length collisions between two discs | Also match on track count; ask before overwriting |
+
+---
+
+## 7. Open questions for Burt
+1. How will builds get onto the LC 575? (AppleShare via Netatalk, FTP with Fetch, a SCSI2SD/BlueSCSI
+   image, floppy…) The Phase 1 workflow depends on it.
+2. Which OS is on the LC 575 now: 7.6.1 or 8.1? Is Open Transport installed?
+3. Disc title format: just the album, or `Artist – Album`? (AppleCD has no artist field.)
+4. Is there an Ethernet card in the Comm Slot, or is the network over LocalTalk?
+
+---
+
+## 8. Instructions for Claude Code
+- Work one phase at a time. Don't start Phase 3 write code before Phase 0's unknowns are settled.
+- Keep pure logic free of Mac headers. Add a host test for every bug fixed.
+- Before anything that needs the real Mac or Burt's hands, stop and write a short, numbered checklist of what he should do.
+- Never write to a real "CD Remote Programs" without the backup step in place.
+- Keep commits small, with messages that name the phase.
+
+## Status
+- Phase 0: **in progress, waiting on Burt** (see `docs/phase0-checklist.md`).
+  Done without the Mac (2026-11-27):
+  - `tools/rsrcfork.py` + `tools/cdrp_dump.py`: resource-fork reader/writer and
+    "CD Remote Programs" dumper that auto-tests the §4.4 unknowns against TOCs.
+    Cross-checked against Retro68 `Rez`/`ResInfo`. Self-tests: `python tools/test_tools.py`.
+  - `tools/tocdump/`: TOCDump, a Retro68 console app that dumps the TOC from
+    `.AppleCD` to `TOC dump.txt`. Builds; **not yet run on real hardware**.
+  - `tools/gnudb_lookup.py`: TOC file → disc ID → GnuDB query/read transcript.
+  - Disc ID algorithm and anonymous hello confirmed against the live server
+    (`docs/research.md` §1–2).
+  Remaining: Burt's fixtures → settle §4.4 unknowns 1–3, ReadTOC type 2 layout,
+  a real `cddb read` transcript.
+
+## Decisions log
+- 2026-11-27: Phase 0 host tooling in Python (stdlib only); TOC fixtures are a
+  small text format (`docs/research.md` §5) written directly by TOCDump.
+- 2026-11-27: Default CDDB hello is `tracknamer localhost`; GnuDB accepts it
+  (no email required). Still a pref.
+- 2026-11-27: Find the CD's drive number from the drive queue rather than
+  hard-coding 1 as Sprocket Invaders does.
+
+## References
+- Apple Technote DV 25, "CD Remote Programs Database": https://developer.apple.com/library/archive/technotes/dv/dv_25.html
+- Sprocket Invaders `CD_Utils.c` (`.AppleCD` driver usage): https://developer.apple.com/library/archive/samplecode/SprocketInvadersOld/Listings/Source_CD_Utils_c.html
+- GnuDB: https://gnudb.org
+- Retro68: https://github.com/autc04/Retro68
+- Audio CD Mover (classic Mac tool for editing CD Remote Programs) — useful for checking output by hand.

@@ -1,0 +1,13 @@
+# Live CDDBP session against gnudb.gnudb.org:8880, 2026-11-27.
+# Shows: anonymous hello accepted; proto 6 accepted; the server recomputes the
+# disc ID from the offsets (we sent 2a09d613, it reports d50ad513 -- which is
+# exactly what our algorithm computes for these offsets; see test_tools.py).
+< 200 gnudb.org CDDBP server v2.0.1 ready at Fri, 27 Nov 2026 20:45:52 +0100
+> cddb hello tracknamer localhost TrackNamer 0.1
+< 200 Hello and welcome tracknamer@localhost running TrackNamer 0.1.
+> proto 6
+< 201 OK, CDDB protocol level now: 6
+> cddb query 2a09d613 19 150 4087 15325 24312 30905 33395 46027 61637 75657 85125 92720 103587 113487 123352 139150 150700 157435 167735 177262 2775
+< 202 No match for disc ID d50ad513.
+> quit
+< 230 gnudb.org Closing connection. Goodbye.

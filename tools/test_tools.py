@@ -1,0 +1,94 @@
+"""Self-tests for the Phase 0 host tools. Run: python tools/test_tools.py"""
+import io
+import os
+import struct
+import sys
+import unittest
+from contextlib import redirect_stdout
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cdrp_dump  # noqa: E402
+from gnudb_lookup import disc_id  # noqa: E402
+from rsrcfork import build_fork, load_fork, parse_fork, _crc_xmodem  # noqa: E402
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+
+
+def to_bcd(n):
+    return ((n // 10) << 4) | (n % 10)
+
+
+def sample_db():
+    """A synthetic database laid out per Technote DV 25: one 3-track CD whose
+    IndX length is the lead-out address 05:10:20 in BCD."""
+    indx = struct.pack(">HH", 0x1214, 1) + bytes([3, to_bcd(5), to_bcd(10), to_bcd(20)]) + struct.pack(">h", 4321)
+    prog = struct.pack(">H", 3) + bytes([1, 0x01, 1, 0x02, 0, 0x03])
+    strs = ["Album", "One", "Two", "Three"]
+    strn = struct.pack(">H", len(strs)) + b"".join(bytes([len(s)]) + s.encode("mac_roman") for s in strs)
+    return {("IndX", 128): indx, ("ProG", 4321): prog, ("STR#", 4321): strn}
+
+
+def macbinary(fork, name=b"CD Remote Programs"):
+    h = bytearray(128)
+    h[1] = len(name)
+    h[2:2 + len(name)] = name
+    h[65:69] = b"rsrc"
+    h[69:73] = b"RSED"
+    struct.pack_into(">II", h, 83, 0, len(fork))
+    h[122] = 129
+    h[123] = 129
+    struct.pack_into(">H", h, 124, _crc_xmodem(h[:124]))
+    return bytes(h) + fork + bytes(-len(fork) % 128)
+
+
+def appledouble(fork):
+    hdr = struct.pack(">II16sH", 0x00051607, 0x00020000, bytes(16), 1)
+    off = len(hdr) + 12
+    return hdr + struct.pack(">III", 2, off, len(fork)) + fork
+
+
+class Tests(unittest.TestCase):
+    def test_fork_roundtrip(self):
+        db = sample_db()
+        fork = build_fork(db)
+        res = parse_fork(fork)
+        for k, v in db.items():
+            self.assertEqual(res[k]["data"], v)
+        self.assertEqual(build_fork(res), fork)
+
+    def test_named_resource(self):
+        fork = build_fork({("STR ", -16000): {"data": b"\x02hi", "name": "Greeting", "attrs": 0x20}})
+        r = parse_fork(fork)[("STR ", -16000)]
+        self.assertEqual((r["name"], r["attrs"], r["data"]), ("Greeting", 0x20, b"\x02hi"))
+
+    def test_containers(self):
+        fork = build_fork(sample_db())
+        self.assertEqual(load_fork(fork), ("raw fork", fork))
+        self.assertEqual(load_fork(macbinary(fork)), ("MacBinary", fork))
+        self.assertEqual(load_fork(appledouble(fork)), ("AppleDouble", fork))
+
+    def test_dump_and_length_verdict(self):
+        fork = build_fork(sample_db())
+        toc = os.path.join(HERE, "..", "tests", "fixtures", "example.toc.txt")
+        path = os.path.join(os.environ.get("TEMP", "/tmp"), "cdrp_test.bin")
+        with open(path, "wb") as f:
+            f.write(macbinary(fork))
+        out = io.StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(cdrp_dump.main(["x", path, "--toc", toc]), 0)
+        text = out.getvalue()
+        self.assertIn("version $1214, 1 CDs", text)
+        self.assertIn("ProG: 3 steps 1 2 -3", text)
+        self.assertIn("count 4 (= 1 + tracks? True)", text)
+        self.assertIn("lead-out address, BCD M:S:F: example.toc.txt", text)
+
+    def test_disc_id_matches_gnudb(self):
+        # GnuDB itself computed d50ad513 for these offsets
+        # (tests/fixtures/gnudb_session_nomatch.txt). Lead-out = 2775 s.
+        offs = [150, 4087, 15325, 24312, 30905, 33395, 46027, 61637, 75657, 85125,
+                92720, 103587, 113487, 123352, 139150, 150700, 157435, 167735, 177262]
+        self.assertEqual(disc_id(offs, 2775 * 75), 0xd50ad513)
+
+
+if __name__ == "__main__":
+    unittest.main()

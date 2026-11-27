@@ -1,0 +1,9 @@
+# tocdump v1 -- SYNTHETIC example used by tools/test_tools.py, not a real disc.
+# All addresses are absolute MSF exactly as the .AppleCD driver reports them
+# (i.e. they include the 2-second lead-in; track 1 normally starts at 00:02:00).
+first 1
+last 3
+track 1 00:02:00 audio
+track 2 01:40:10 audio
+track 3 03:20:50 audio
+leadout 05:10:20
