@@ -230,8 +230,10 @@ Each phase ends with its acceptance criteria met and a short note in **Status**.
   - `tools/gnudb_lookup.py`: TOC file → disc ID → GnuDB query/read transcript.
   - Disc ID algorithm and anonymous hello confirmed against the live server
     (`docs/research.md` §1–2).
-  Remaining: Burt's fixtures → settle §4.4 unknowns 1–3, ReadTOC type 2 layout,
-  a real `cddb read` transcript.
+  - TOCDump ran on the real LC 575 (drive 5); ReadTOC type 2 layout confirmed;
+    first real GnuDB lookup captured (Christmas in the Aire).
+  Remaining: a "CD Remote Programs" file with titles entered by hand, plus
+  TOCs for 1–2 more discs → settle §4.4 unknowns 1–3.
 
 ## Decisions log
 - 2026-11-27: Phase 0 host tooling in Python (stdlib only); TOC fixtures are a

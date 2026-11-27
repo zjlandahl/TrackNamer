@@ -22,8 +22,16 @@ Side effect worth knowing: the server trusts the offsets, not the ID we send.
 - No-match reply: `202 No match for disc ID <id>.`
 - `quit` → `230 … Goodbye.`
 - HTTP mode (`http://gnudb.gnudb.org/~cddb/cddb.cgi?cmd=…`) answers 200 on port 80.
-- **OPEN:** a real `200`/`210`/`211` query + `cddb read` transcript. Comes from
-  Burt's discs via `tools/gnudb_lookup.py --save`.
+- Real lookup, 2026-11-27 (`tests/fixtures/christmas_in_the_aire.gnudb.txt`,
+  TOC from the LC 575): `210 Found exact matches` with **two** entries.
+  - **The match list's IDs differ from the computed ID** (we computed `880a430c`;
+    listed `880a4388` and `880a4494`). `cddb read` must use the category and
+    ID from the match line, never our own ID.
+  - Categories are not limited to the 11 classic freedb ones (here: `data`).
+  - Entries can disagree on titles; Phase 3 needs the pick-one dialog.
+  - `proto 6` returns real UTF-8 (`C3 A4` = ä, `E2 80 99` = ’). Both exist in
+    MacRoman, so they make good `charset.c` tests.
+  - Repeated `EXTTn=`/`PLAYORDER=` keys with empty values appear; ignore them.
 
 ## 3. `.AppleCD` ReadTOC (csCode 100) layout
 Sources: Apple sample code CDTool `cd.h` (`ReadTOCRec`) / `cd.c` (`TrackInfo`),
@@ -32,12 +40,15 @@ Sprocket Invaders `CD_Utils.c` (`CD_GetNumTracks`).
 | type | in | out |
 |---|---|---|
 | 1 | `csParam[0]=1` | byte 0 = first track, byte 1 = last track (BCD) |
-| 2 | `csParam[0]=2` | bytes 0–2 = lead-out M,S,F (BCD) — **OPEN: not in any Apple sample; TOCDump logs the raw bytes to confirm** |
+| 2 | `csParam[0]=2` | bytes 0–2 = lead-out M,S,F (BCD). **CONFIRMED on the LC 575**: raw `43 49 08 00 00` = 43:49:08 |
 | 3 | `csParam[0]=3`, long ptr at bytes 2–5, word length at 6–7, start track (BCD) at byte 8 | buffer: 4 bytes per track = control, M, S, F (BCD) |
 
 Control byte bit 2 (`$04`) set = data track.
 `ioVRefNum` must be the CD's drive number; we find it by walking the drive
 queue for `dQRefNum == driver refNum` (Sprocket hard-codes 1).
+**On the LC 575 the driver refNum is −36 and the CD is drive 5**, so
+hard-coding 1 would have failed. TOCDump ran correctly on real hardware
+(`tests/fixtures/christmas_in_the_aire.toc.txt`).
 
 ## 4. "CD Remote Programs" unknowns (PLAN §4.4) — all OPEN
 1. Meaning/encoding of the `IndX` length field.
@@ -69,3 +80,9 @@ All addresses are absolute MSF as the driver reports them (they include the
 - `tools/rsrcfork.py` reads MacBinary, AppleSingle/AppleDouble, BinHex and raw
   forks. Cross-checked both ways against Retro68: forks built by `Rez` parse
   correctly, and forks we build are read by `ResInfo`.
+
+## 7. LC 575 environment (observed 2026-11-27)
+- Ethernet, TCP/IP working; browser is Netscape Navigator 2.02.
+- Netscape is set to use an HTTP proxy at 10.0.0.192 (a modernizing proxy,
+  identifies as Chrome 91). It **drops POST bodies**, so file uploads need
+  "No Proxy for: 10.0.0.143" in Network Preferences → Proxies.

@@ -1,0 +1,134 @@
+# disc id 880a430c from christmas_in_the_aire.toc.txt
+< 200 gnudb.org CDDBP server v2.0.1 ready at Fri, 27 Nov 2026 21:21:19 +0100
+> cddb hello tracknamer localhost TrackNamer 0.1
+< 200 Hello and welcome tracknamer@localhost running TrackNamer 0.1.
+> proto 6
+< 201 OK, CDDB protocol level now: 6
+> cddb query 880a430c 12 150 16632 30955 45620 61705 83458 101255 119028 132678 150111 168732 176906 2629
+< 210 Found exact matches, list follows (until terminating `.')
+< data 880a4388 Mannheim Steamroller / Christmas In The Aire
+< data 880a4494 Mannheim Steamroller / Christmas in the Aire
+< .
+> cddb read data 880a4388
+< 210 data 880a4388 CD database entry follows (until terminating `.')
+< # xmcd CD database file
+< #
+< # Track frame offsets:
+< #	150
+< #	16632
+< #	30955
+< #	45620
+< #	61705
+< #	83458
+< #	101255
+< #	119028
+< #	132678
+< #	150111
+< #	168732
+< #	176906
+< #
+< # Disc length: 2629 seconds
+< #
+< # Revision: 35
+< # Processed by: gnucddb v1.0.1 Copyright (c) Gnudb.
+< # Submitted via: CDex 1.51
+< # Cover: https://coverartarchive.org/release/a1d7bfc4-a935-4f71-bd20-f7259be482eb/27699340346-500.jpg
+< # Artid: a1d7bfc4-a935-4f71-bd20-f7259be482eb
+< # Cover: https://coverartarchive.org/release/0d8513a4-c7bf-4ee3-ad81-b62c73862a85/36385414420-500.jpg
+< # Artid: 0d8513a4-c7bf-4ee3-ad81-b62c73862a85
+< # Cover: https://coverartarchive.org/release/68a12935-4b10-4baf-a615-16e3a8e33e00/9682153249-500.jpg
+< # Artid: 68a12935-4b10-4baf-a615-16e3a8e33e00
+< #
+< DISCID=880a430c
+< DTITLE=Mannheim Steamroller / Christmas In The Aire
+< DYEAR=1995
+< DGENRE=Christmas
+< TTITLE0=Joy To The World
+< TTITLE1=Joseph Dear Oh Joseph Mine
+< TTITLE2=Rudolph The Red Nosed Reindeer
+< TTITLE3=Herbei, Oh Ihr Gläubigen (O Come All Ye Faithful)
+< TTITLE4=Pat A Pan
+< TTITLE5=O' Little Town Of Bethlehem
+< TTITLE6=Angels We Have Heard On High
+< TTITLE7=Gagliarda
+< TTITLE8=Los Peces En El Rio
+< TTITLE9=Christmas Lullaby
+< TTITLE10=Kling, Glöckchen
+< TTITLE11=Jingle Bells
+< EXTD= YEAR: 1995
+< EXTT0=
+< EXTT1=
+< EXTT2=
+< EXTT3=
+< EXTT4=
+< EXTT5=
+< EXTT6=
+< EXTT7=
+< EXTT8=
+< EXTT9=
+< EXTT10=
+< EXTT11=
+< PLAYORDER=
+< .
+> cddb read data 880a4494
+< 210 data 880a4494 CD database entry follows (until terminating `.')
+< # xmcd
+< #
+< # Track frame offsets:
+< #     150
+< #     16632
+< #     30955
+< #     45620
+< #     61706
+< #     83459
+< #     101256
+< #     119029
+< #     132679
+< #     150112
+< #     168733
+< #     176908
+< #
+< # Disc length: 2630 seconds
+< # Leadout: 197185
+< #
+< # Revision: 0
+< # Processed by: gnucddb v1.0.1 Copyright (c) Gnudb.
+< # Submitted via: gnudbx v1.0.11
+< # Cover: https://coverartarchive.org/release/a1d7bfc4-a935-4f71-bd20-f7259be482eb/27699340346-500.jpg
+< # Artid: a1d7bfc4-a935-4f71-bd20-f7259be482eb
+< # Artid: a1d7bfc4-a935-4f71-bd20-f7259be482eb
+< # Artid: a1d7bfc4-a935-4f71-bd20-f7259be482eb
+< #
+< DISCID=880a440c
+< DTITLE=Mannheim Steamroller / Christmas in the Aire
+< DYEAR=1995
+< DGENRE=classical
+< TTITLE0=Joy to the World
+< TTITLE1=Joseph Dear
+< TTITLE2=Rudolph the Red Nosed Reindeer
+< TTITLE3=Herbei, oh ihr Gläubigen
+< TTITLE4=Pat a Pan
+< TTITLE5=O’ Little Town of Bethlehem
+< TTITLE6=Angels We Have Heard on High
+< TTITLE7=Gagliarda
+< TTITLE8=Los peces en el río
+< TTITLE9=Christmas Lullaby
+< TTITLE10=Kling, Glöckchen
+< TTITLE11=Jingle Bells
+< EXTD=
+< EXTT0=
+< EXTT1=
+< EXTT2=
+< EXTT3=
+< EXTT4=
+< EXTT5=
+< EXTT6=
+< EXTT7=
+< EXTT8=
+< EXTT9=
+< EXTT10=
+< EXTT11=
+< PLAYORDER=
+< .
+> quit
+< 230 gnudb.org Closing connection. Goodbye.

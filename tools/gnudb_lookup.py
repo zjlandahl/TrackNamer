@@ -50,7 +50,8 @@ def main(argv):
     f = s.makefile("rb")
 
     def rl():
-        line = f.readline().decode("utf-8", "replace").rstrip("\r\n")
+        # keep the server's exact bytes: it does not always send valid UTF-8
+        line = f.readline().rstrip(b"\r\n").decode("utf-8", "surrogateescape")
         log.append("< " + line)
         return line
 
@@ -84,10 +85,11 @@ def main(argv):
     s.close()
     text = "\n".join(log) + "\n"
     print("# disc id %08x" % did)
-    print(text, end="")
+    print(text.encode("utf-8", "surrogateescape").decode("utf-8", "backslashreplace"), end="")
     if save:
-        with open(save, "w", encoding="utf-8", newline="\n") as fh:
-            fh.write("# disc id %08x from %s\n" % (did, os.path.basename(args[0])) + text)
+        with open(save, "wb") as fh:
+            fh.write(("# disc id %08x from %s\n" % (did, os.path.basename(args[0])) + text)
+                     .encode("utf-8", "surrogateescape"))
     return 0
 
 

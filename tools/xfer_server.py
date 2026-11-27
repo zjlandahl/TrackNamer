@@ -28,9 +28,21 @@ TYPES = {".hqx": "application/mac-binhex40", ".bin": "application/macbinary",
 
 
 def safe_name(name):
+    name = urllib.parse.unquote(name)  # Netscape 2 sends "TOC%20dump.txt"
     name = re.split(r"[\\/:]", name)[-1]  # Mac paths use ':'
     name = re.sub(r"[^A-Za-z0-9._ -]", "_", name).strip(" .") or "upload"
     return name[:64]
+
+
+def split_part(part):
+    """Split a multipart part into (headers, data) at the first blank line,
+    whichever line ending the browser used."""
+    hits = [(part.find(sep), len(sep)) for sep in (b"\r\n\r\n", b"\n\n", b"\r\r")]
+    hits = [h for h in hits if h[0] >= 0]
+    if not hits:
+        return part, b""
+    i, n = min(hits)
+    return part[:i], part[i + n:]
 
 
 def listing():
@@ -92,22 +104,41 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path != "/upload":
             return self.send_page("<P><B>Not found.</B></P>", 404)
-        length = int(self.headers.get("Content-Length") or 0)
-        m = re.search(r'boundary="?([^";]+)"?', self.headers.get("Content-Type", ""))
-        if not m or length <= 0 or length > MAX_UPLOAD:
-            return self.send_page("<P><B>Bad upload.</B></P>", 400)
-        body = self.rfile.read(length)
-        boundary = b"--" + m.group(1).encode("latin-1")
+        print("UPLOAD headers:", dict(self.headers.items()), flush=True)
+        ctype = self.headers.get("Content-Type", "")
+        m = re.search(r'boundary=(?:"([^"]+)"|([^\s;,]+))', ctype, re.I)
+        if "chunked" in self.headers.get("Transfer-Encoding", "").lower():
+            body = self.read_chunked()
+        elif self.headers.get("Content-Length"):
+            length = int(self.headers["Content-Length"])
+            body = self.rfile.read(min(length, MAX_UPLOAD + 1))
+        else:  # HTTP/1.0 without a length: read until the client closes
+            body = self.rfile.read(MAX_UPLOAD + 1)
+        why = None
+        if not m:
+            why = "no multipart boundary in Content-Type: %r" % ctype
+        elif not body:
+            why = "empty request body"
+        elif len(body) > MAX_UPLOAD:
+            why = "file larger than %d bytes" % MAX_UPLOAD
+        if why:
+            print("UPLOAD rejected:", why, "| body starts", body[:200], flush=True)
+            return self.send_page("<P><B>Bad upload:</B> %s</P>" % html.escape(why), 400)
+        boundary = b"--" + (m.group(1) or m.group(2)).encode("latin-1")
         saved = []
         for part in body.split(boundary)[1:]:
             if part.startswith(b"--"):
                 break
-            head, _, data = part.partition(b"\r\n\r\n")
-            fn = re.search(rb'filename="([^"]*)"', head)
+            # headers end at a blank line; accept CRLF, LF or bare-CR browsers
+            head, data = split_part(part)
+            fn = re.search(rb'filename="([^"]*)"', head, re.I)
             if not fn or not fn.group(1):
+                print("UPLOAD part without filename:", head[:200], flush=True)
                 continue
-            if data.endswith(b"\r\n"):
-                data = data[:-2]
+            for eol in (b"\r\n", b"\n", b"\r"):
+                if data.endswith(eol):
+                    data = data[:-len(eol)]
+                    break
             name = safe_name(fn.group(1).decode("mac_roman", "replace"))
             os.makedirs(UPLOADS, exist_ok=True)
             dest = os.path.join(UPLOADS, name)
@@ -121,6 +152,18 @@ class Handler(BaseHTTPRequestHandler):
         msg = ("<P><B>Saved:</B> %s</P>" % html.escape(", ".join(saved))) if saved \
             else "<P><B>No file received.</B></P>"
         self.send_page(msg)
+
+    def read_chunked(self):
+        out = bytearray()
+        while len(out) <= MAX_UPLOAD:
+            size = int(self.rfile.readline().split(b";")[0].strip() or b"0", 16)
+            if size == 0:
+                while self.rfile.readline().strip():  # trailers
+                    pass
+                break
+            out += self.rfile.read(size)
+            self.rfile.readline()
+        return bytes(out)
 
     def log_message(self, fmt, *args):
         print("%s %s" % (self.client_address[0], fmt % args), flush=True)
