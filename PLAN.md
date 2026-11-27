@@ -257,7 +257,7 @@ Each phase ends with its acceptance criteria met and a short note in **Status**.
   (Apple Menu Items alias first, then Desktop DB creator 'aucd'); friendlier
   network error hints; Finder icon (all sizes/depths, `tools/make_icon.py`)
   with BNDL, bundle bit set by `tools/stage_app.py`; README. 153 C checks +
-  9 Python tests pass.
+  8 Python tests pass.
 
 ## Decisions log
 - 2026-11-27: Phase 0 host tooling in Python (stdlib only); TOC fixtures are a
