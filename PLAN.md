@@ -226,10 +226,13 @@ Each phase ends with its acceptance criteria met and a short note in **Status**.
   (drive 5); a real GnuDB lookup is captured. Host tools: `tools/` (self-tests:
   `python tools/test_tools.py`). Still open from §7: OS version / OT (Q2) and
   disc title format (Q3).
-- Phase 1: Retro68 builds and runs on the LC 575 (TOCDump), and the build-transfer
-  method is settled (`tools/xfer_server.py`). LC 575 = System 7.6.1 + Open
-  Transport. `src/net.c` (MacTCP API + DNR) and `tools/netspike/` built;
-  **waiting on a NetSpike run on the LC 575** (banner = Phase 1 done).
+- Phase 1: **done 2026-11-27.** NetSpike (`src/net.c`, MacTCP API + DNR on
+  System 7.6.1 + Open Transport) resolved gnudb.gnudb.org, showed the banner
+  and ran hello/proto 6/query on the real LC 575
+  (`tests/fixtures/netspike_lc575.log.txt`). Build transfer:
+  `tools/xfer_server.py`. Note for Phase 3: the server may drop the
+  connection right after `quit` (-23012) before `230` arrives; treat as normal.
+- Phase 2: next.
 
 ## Decisions log
 - 2026-11-27: Phase 0 host tooling in Python (stdlib only); TOC fixtures are a

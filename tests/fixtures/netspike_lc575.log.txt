@@ -1,0 +1,19 @@
+NetSpike 1.0 -- TrackNamer Phase 1
+my address: 10.0.0.14
+resolving gnudb.gnudb.org ...
+gnudb.gnudb.org = 78.47.118.0
+connecting to port 8880 ...
+< 200 gnudb.org CDDBP server v2.0.1 ready at Fri, 27 Nov 2026 21:44:33 +0100
+> cddb hello tracknamer localhost TrackNamer 0.1
+< 200 Hello and welcome tracknamer@localhost running TrackNamer 0.1.
+> proto 6
+< 201 OK, CDDB protocol level now: 6
+> cddb query 880a430c 12 150 16632 30955 45620 61705 83458 101255 119028 132678 150111 168732 176906 2629
+< 210 Found exact matches, list follows (until terminating `.')
+< data 880a4388 Mannheim Steamroller / Christmas In The Aire
+< data 880a4494 Mannheim Steamroller / Christmas in the Aire
+< .
+> quit
+!! receive failed: -23012 (connection terminated by the server)
+closed.
+
