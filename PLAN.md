@@ -156,11 +156,11 @@ Each phase ends with its acceptance criteria met and a short note in **Status**.
 - **Done when:** the banner appears on the real LC 575.
 
 ### Phase 2: Pure-logic core (host-tested)
-- [ ] `discid.c`: CDDB ID + Apple length, tested against Phase 0 fixtures.
-- [ ] `cddb.c`: response-code handling, multi-match list parsing, xmcd parsing
+- [x] `discid.c`: CDDB ID + Apple length, tested against Phase 0 fixtures.
+- [x] `cddb.c`: response-code handling, multi-match list parsing, xmcd parsing
       (repeated keys, comments, missing tracks, `DTITLE` without ` / `).
-- [ ] `charset.c`: UTF-8 → MacRoman, including malformed input.
-- [ ] `cdremote` builders: produce `IndX` entry / `ProG` / `STR#` byte buffers; round-trip
+- [x] `charset.c`: UTF-8 → MacRoman, including malformed input.
+- [x] `cdremote` builders: produce `IndX` entry / `ProG` / `STR#` byte buffers; round-trip
       the Phase 0 fixture files byte-for-byte.
 - **Done when:** `make test` passes on the host with every fixture covered.
 
@@ -232,7 +232,14 @@ Each phase ends with its acceptance criteria met and a short note in **Status**.
   (`tests/fixtures/netspike_lc575.log.txt`). Build transfer:
   `tools/xfer_server.py`. Note for Phase 3: the server may drop the
   connection right after `quit` (-23012) before `230` arrives; treat as normal.
-- Phase 2: next.
+- Phase 2: **done 2026-11-27.** `src/discid.c`, `charset.c`, `cddb.c`, `cdremote.c`
+  (pure C, no Mac headers). `make test` (Windows: `mingw32-make test`) runs 118
+  C checks plus the Python tool tests, all against the LC 575 fixtures: disc
+  IDs and query string as GnuDB accepted them; the real match list/entry; IndX,
+  all 3 ProG and all 3 STR# rebuilt byte-for-byte (including the player's
+  "Audio CD"/"Track %2d" defaults). Also cross-compiles for 68k with no
+  warnings and no floating point (~6.4 KB).
+- Phase 3: next.
 
 ## Decisions log
 - 2026-11-27: Phase 0 host tooling in Python (stdlib only); TOC fixtures are a
@@ -242,6 +249,12 @@ Each phase ends with its acceptance criteria met and a short note in **Status**.
   and OT on 7.6.1 runs MacTCP-API apps (Netscape 2.02 on the LC 575 does).
   Structs are declared in `src/net.c` with static offset asserts; the DNR is
   called through an asm shim (MPW C convention, D2 clobbered).
+- 2026-11-27: Default disc title format is **`Artist - Album`** (Burt's choice;
+  matches what he typed by hand). `Album` only is a pref. If DTITLE has no
+  " / ", the whole DTITLE is used once.
+- 2026-11-27: Text that isn't valid UTF-8 is decoded as Windows-1252 rather
+  than turned into '?'s (mis-submitted CDDB entries are usually Latin-1).
+  Missing track titles get the player's own "Track %2d" default.
 - 2026-11-27: Phase 2 round-trip target is resource *contents* (IndX/ProG/STR#
   bytes), not whole-fork layout, which the Resource Manager owns.
 - 2026-11-27: A disc entry still holding the player's defaults ("Audio CD",
