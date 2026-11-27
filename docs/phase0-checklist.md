@@ -22,14 +22,14 @@ files between the LC 575 and the modern machine.
       in the same folder as TOCDump.
 4. Note whether the LC 575 runs **System 7.6.1 or Mac OS 8.1**, and whether
    **Open Transport** is installed (Control Panels: "TCP/IP" = OT, "MacTCP" = not).
-5. Note the **network setup**: Ethernet card in the Comm Slot, or LocalTalk?
+5. (Network: the LC 575 has Ethernet.)
 6. Copy **`CD Remote Programs`** off the Mac **keeping its resource fork**:
    StuffIt it into a `.sit`, then BinHex it (`.hqx`), or save it as MacBinary
    (`.bin`). A plain copy to a PC disk loses the resource fork, which is where
    all the data lives.
-7. Copy **`TOC dump.txt`** off too (plain text is fine).
-8. Tell us how you moved the files (floppy, FTP with Fetch, AppleShare,
-   SCSI2SD/BlueSCSI…). That becomes the build-transfer method for Phase 1.
+7. Copy **`TOC dump.txt`** off too (plain text is fine). Upload both files
+   with the form on the same web page; they land in `transfer/uploads/` on the PC.
+8. (Transfer method decided 2026-11-27: the web server in step 1.)
 9. Your preference for the disc title: just `Album`, or `Artist – Album`?
 
 Then on the modern machine (Claude can do this part):
