@@ -165,10 +165,10 @@ Each phase ends with its acceptance criteria met and a short note in **Status**.
 - **Done when:** `make test` passes on the host with every fixture covered.
 
 ### Phase 3: Mac integration
-- [ ] `cdtoc.c`: read the real TOC; show the disc ID and track count in the window.
-- [ ] `net.c` + `cddb.c`: full lookup with a timeout and the ability to cancel (Cmd-.).
-- [ ] Multiple matches: show a simple list dialog to pick one.
-- [ ] `cdremote.c` write path:
+- [x] `cdtoc.c`: read the real TOC; show the disc ID and track count in the window.
+- [x] `net.c` + `cddb.c`: full lookup with a timeout and the ability to cancel (Cmd-.).
+- [x] Multiple matches: show a simple list dialog to pick one.
+- [x] `cdremote.c` write path:
   - Refuse to write while AppleCD Audio Player is running (check the Process Manager); tell the user to quit it.
   - Back up the file first (`CD Remote Programs.bak`, one copy kept).
   - Create the file with an empty `IndX` (version `$1214`) if it doesn't exist.
@@ -239,8 +239,11 @@ Each phase ends with its acceptance criteria met and a short note in **Status**.
   all 3 ProG and all 3 STR# rebuilt byte-for-byte (including the player's
   "Audio CD"/"Track %2d" defaults). Also cross-compiles for 68k with no
   warnings and no floating point (~6.4 KB).
-- Phase 3: **hardware test passed per Burt (2026-11-27)**; byte-level check of the
-  saved database + .bak still pending (`docs/phase3-checklist.md` step 10).
+- Phase 3: **done 2026-11-27.** Burt's hardware test passed every step, and the
+  database TrackNamer wrote (`tests/fixtures/CD_Remote_Programs_2_tracknamer.bin`,
+  from the .bak) checks out byte-for-byte: untouched discs identical, IndX
+  appended correctly, replaced titles exactly as built from GnuDB (MacRoman),
+  new disc added with a fresh ID and default program.
   TrackNamer 0.3d (`./build-mac.sh` in WSL; 66 KB): status window, auto
   lookup at launch and on disc insert, Cmd-L, Cmd-./Esc cancel (async MacTCP
   calls + abort), pick-one dialog for multiple matches, Keep/Replace alert for

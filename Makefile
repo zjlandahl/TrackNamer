@@ -20,7 +20,7 @@ $(EXE): $(PURE) $(TESTS) $(wildcard src/*.h tests/host/*.h)
 	$(CC) $(CFLAGS) -Isrc -Itests/host -DFIXTURES='"tests/fixtures"' -o $@ $(PURE) $(TESTS)
 
 py-test:
-	python tools/test_tools.py
+	python -m unittest discover -s tools -p "test_*.py"  # fails if no tests ran
 
 clean:
 	rm -rf build
