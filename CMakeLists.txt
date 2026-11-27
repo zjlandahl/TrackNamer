@@ -4,8 +4,8 @@ cmake_minimum_required(VERSION 3.10)
 project(TrackNamer C CXX)
 
 add_application(TrackNamer
-    src/main.c src/cdtoc.c src/cdremote_mac.c src/net.c
-    src/discid.c src/charset.c src/cddb.c src/cdremote.c
+    src/main.c src/cdtoc.c src/cdremote_mac.c src/net.c src/prefs_mac.c
+    src/discid.c src/charset.c src/cddb.c src/cdremote.c src/prefs.c
     src/tracknamer.r
     CREATOR TrkN)
 target_include_directories(TrackNamer PRIVATE src)

@@ -28,18 +28,16 @@
 #include "charset.h"
 #include "discid.h"
 #include "net.h"
+#include "prefs.h"
+#include "prefs_mac.h"
 
-/* Settings (a Prefs dialog comes in Phase 4) */
-#define kServer "gnudb.gnudb.org"
-#define kPort 8880
-#define kHello "cddb hello tracknamer localhost TrackNamer 0.1"
-#define kTitleFormat TITLE_ARTIST_ALBUM
+#define kVersion "0.4"
 #define kTimeout 30
 
 enum { mApple = 128, mFile = 129, mEdit = 130 };
-enum { iAbout = 1, iLookUp = 1, iQuit = 3 };
+enum { iAbout = 1, iLookUp = 1, iPrefs = 2, iQuit = 4 };
 enum { kAboutAlert = 128, kChooseDialog = 129, kReplaceAlert = 130, kErrorAlert = 131,
-       kPlayerAlert = 132 };
+       kPlayerAlert = 132, kPrefsDialog = 133 };
 enum { kMaxChoices = 8, kFirstRadio = 4, kOK = 1, kCancel = 2 };
 #ifndef osMask
 #define osMask 0x8000
@@ -54,6 +52,7 @@ static int gNumLines;
 static int gQuit, gBusy, gNetReady;
 static uint32_t gLastDiscID;
 static Str255 gNewTitle;   /* for the replace alert */
+static Prefs gPrefs;
 
 /* ------------------------------------------------------------ status window */
 
@@ -217,12 +216,35 @@ static OSErr Expect(NetConn *c, char *line, int size, int *code)
     return err;
 }
 
+/* Explain a network failure in plain words, with a hint where one helps. */
 static void NetFail(const char *what, OSErr err)
 {
-    if (err == userCanceledErr)
+    if (err == userCanceledErr) {
         Say("Canceled.");
-    else
-        Say("Network error while %s: %s (%d).", what, NetErrStr(err), err);
+        return;
+    }
+    Say("Network error while %s: %s (%d).", what, NetErrStr(err), err);
+    switch (err) {
+    case -23041: case -23045:  /* bad name / name not found */
+        Say("Check the server name in Preferences.");
+        break;
+    case -23044: case -23046:  /* no name server / no answer */
+        Say("Check the name server address in the TCP/IP control panel.");
+        break;
+    case -23015:  /* open failed */
+        Say("GnuDB may be down, or port %u may be blocked. Try again later.",
+            (unsigned)gPrefs.port);
+        break;
+    case -23016:  /* timeout */
+        Say("No answer in time. Is the Ethernet cable connected?");
+        break;
+    case -23012: case -23005:  /* terminated / closing */
+        Say("The server hung up. Try again in a moment.");
+        break;
+    case -23001: case -23002: case -23003:  /* not configured / load failed */
+        Say("Set up TCP/IP in the TCP/IP control panel, then try again.");
+        break;
+    }
 }
 
 /* Talk to GnuDB. Returns 1 with `entry` filled, 0 on failure/no match. */
@@ -243,13 +265,13 @@ static int Lookup(const DiscTOC *toc, CddbEntry *entry, char *title, int titleMa
         NetSetIdleProc(Idle);
         gNetReady = 1;
     }
-    Say("Looking up %s ...", kServer);
-    if ((err = NetResolve(kServer, &addr, kTimeout)) != noErr) {
+    Say("Looking up %s ...", gPrefs.server);
+    if ((err = NetResolve(gPrefs.server, &addr, kTimeout)) != noErr) {
         NetFail("finding the server", err);
         return 0;
     }
     Say("Connecting (Cmd-. to cancel) ...");
-    if ((err = NetConnect(&c, addr, kPort, kTimeout)) != noErr) {
+    if ((err = NetConnect(&c, addr, gPrefs.port, kTimeout)) != noErr) {
         NetFail("connecting", err);
         return 0;
     }
@@ -262,7 +284,8 @@ static int Lookup(const DiscTOC *toc, CddbEntry *entry, char *title, int titleMa
         Say("GnuDB is not accepting connections: %s", line);
         goto close;
     }
-    if ((err = NetSendLine(&c, kHello)) || (err = Expect(&c, line, sizeof line, &code))) {
+    prefs_hello_cmd(&gPrefs, kVersion, line, sizeof line);
+    if ((err = NetSendLine(&c, line)) || (err = Expect(&c, line, sizeof line, &code))) {
         NetFail("saying hello", err);
         goto close;
     }
@@ -339,7 +362,7 @@ static int Lookup(const DiscTOC *toc, CddbEntry *entry, char *title, int titleMa
         if (cddb_entry_line(entry, line))
             break;
     }
-    cddb_disc_title(entry, kTitleFormat, title, titleMax);
+    cddb_disc_title(entry, gPrefs.titleFormat, title, titleMax);
     found = 1;
     NetSendLine(&c, "quit");  /* the server may hang up before answering: fine */
 close:
@@ -350,7 +373,7 @@ close:
 static void SaveTitles(const DiscTOC *toc, const CddbEntry *entry)
 {
     static unsigned char strn[STRN_MAX];
-    long len = strn_build_from_entry(entry, kTitleFormat, strn);
+    long len = strn_build_from_entry(entry, gPrefs.titleFormat, strn);
     const unsigned char *s;
     const char *step = "";
     SaveResult res;
@@ -391,7 +414,13 @@ static void SaveTitles(const DiscTOC *toc, const CddbEntry *entry)
     case SAVE_REPLACED: Say("Saved (replaced the old names)."); break;
     case SAVE_SKIPPED: Say("Kept the existing names; nothing changed."); return;
     }
-    Say("Open AppleCD Audio Player to see the titles.");
+    if (!gPrefs.openPlayer) {
+        Say("Open AppleCD Audio Player to see the titles.");
+    } else if ((err = OpenAppleCDPlayer()) == noErr) {
+        Say("Opening AppleCD Audio Player.");
+    } else {
+        Say("Couldn't open AppleCD Audio Player (error %d); open it from the Apple menu.", err);
+    }
 }
 
 static void DoLookup(int quietIfNoDisc)
@@ -447,6 +476,129 @@ static void DiskInserted(void)
         DoLookup(1);
 }
 
+/* ------------------------------------------------------------ preferences */
+
+enum { pSave = 1, pCancel = 2, pDefaults = 3, pServer = 5, pPort = 7, pUser = 9,
+       pArtistAlbum = 11, pAlbumOnly = 12, pOpenPlayer = 13 };
+
+static void SetItemText(DialogPtr d, short item, const char *c)
+{
+    short type;
+    Handle h;
+    Rect box;
+    Str255 p;
+    CToPStr(c, p);
+    GetDialogItem(d, item, &type, &h, &box);
+    SetDialogItemText(h, p);
+}
+
+static void GetItemText(DialogPtr d, short item, char *c, int max)
+{
+    short type;
+    Handle h;
+    Rect box;
+    Str255 p;
+    int n;
+    GetDialogItem(d, item, &type, &h, &box);
+    GetDialogItemText(h, p);
+    n = p[0] < max - 1 ? p[0] : max - 1;
+    memcpy(c, p + 1, n);
+    c[n] = 0;
+}
+
+static void SetCtl(DialogPtr d, short item, int value)
+{
+    short type;
+    Handle h;
+    Rect box;
+    GetDialogItem(d, item, &type, &h, &box);
+    SetControlValue((ControlHandle)h, value);
+}
+
+static int GetCtl(DialogPtr d, short item)
+{
+    short type;
+    Handle h;
+    Rect box;
+    GetDialogItem(d, item, &type, &h, &box);
+    return GetControlValue((ControlHandle)h);
+}
+
+static void FillPrefs(DialogPtr d, const Prefs *p)
+{
+    char port[8];
+    snprintf(port, sizeof port, "%u", (unsigned)p->port);
+    SetItemText(d, pServer, p->server);
+    SetItemText(d, pPort, port);
+    SetItemText(d, pUser, p->user);
+    SetCtl(d, pArtistAlbum, p->titleFormat == TITLE_ARTIST_ALBUM);
+    SetCtl(d, pAlbumOnly, p->titleFormat == TITLE_ALBUM_ONLY);
+    SetCtl(d, pOpenPlayer, p->openPlayer);
+    SelectDialogItemText(d, pServer, 0, 32767);
+}
+
+static void DoPrefsDialog(void)
+{
+    DialogPtr d = GetNewDialog(kPrefsDialog, NULL, (WindowPtr)-1);
+    Prefs p = gPrefs;
+    short item;
+    char buf[PREFS_SERVER_MAX];
+    int port;
+    OSErr err;
+
+    if (!d)
+        return;
+    FillPrefs(d, &p);
+    SetDialogDefaultItem(d, pSave);
+    SetDialogCancelItem(d, pCancel);
+    SetDialogTracksCursor(d, true);
+    InitCursor();
+    for (;;) {
+        ModalDialog(NULL, &item);
+        if (item == pCancel)
+            break;
+        if (item == pDefaults) {
+            prefs_default(&p);
+            FillPrefs(d, &p);
+        } else if (item == pArtistAlbum || item == pAlbumOnly) {
+            SetCtl(d, pArtistAlbum, item == pArtistAlbum);
+            SetCtl(d, pAlbumOnly, item == pAlbumOnly);
+        } else if (item == pOpenPlayer) {
+            SetCtl(d, pOpenPlayer, !GetCtl(d, pOpenPlayer));
+        } else if (item == pSave) {
+            GetItemText(d, pServer, buf, sizeof buf);
+            if (!prefs_valid_server(buf)) {
+                SysBeep(5);
+                SelectDialogItemText(d, pServer, 0, 32767);
+                continue;
+            }
+            strcpy(p.server, buf);
+            GetItemText(d, pPort, buf, sizeof buf);
+            if ((port = prefs_parse_port(buf)) < 0) {
+                SysBeep(5);
+                SelectDialogItemText(d, pPort, 0, 32767);
+                continue;
+            }
+            p.port = (unsigned short)port;
+            GetItemText(d, pUser, buf, sizeof buf);
+            if (!prefs_valid_name(buf) || strlen(buf) >= PREFS_NAME_MAX) {
+                SysBeep(5);
+                SelectDialogItemText(d, pUser, 0, 32767);
+                continue;
+            }
+            strcpy(p.user, buf);
+            p.titleFormat = GetCtl(d, pAlbumOnly) ? TITLE_ALBUM_ONLY : TITLE_ARTIST_ALBUM;
+            p.openPlayer = GetCtl(d, pOpenPlayer);
+            gPrefs = p;
+            if ((err = PrefsSave(&gPrefs)) != noErr)
+                Say("Couldn't save preferences (error %d); using them until you quit.", err);
+            break;
+        }
+    }
+    DisposeDialog(d);
+    DrawStatus();
+}
+
 /* ------------------------------------------------------------ menus/events */
 
 static void DoMenu(long choice)
@@ -466,6 +618,8 @@ static void DoMenu(long choice)
     case mFile:
         if (item == iLookUp)
             DoLookup(0);
+        else if (item == iPrefs && !gBusy)
+            DoPrefsDialog();
         else if (item == iQuit)
             gQuit = 1;
         break;
@@ -519,6 +673,8 @@ int main(void)
     SetMenuBar(mbar);
     AppendResMenu(GetMenuHandle(mApple), 'DRVR');
     DrawMenuBar();
+
+    PrefsLoad(&gPrefs);
 
     gWin = GetNewWindow(128, NULL, (WindowPtr)-1);
     if (!gWin)

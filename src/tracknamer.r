@@ -5,11 +5,15 @@
 #include "Processes.r"
 #include "Windows.r"
 #include "MacTypes.r"
+#include "Finder.r"
+#include "Icons.r"
+
+#include "icon.r"
 
 resource 'vers' (1) {
-    0x00, 0x30, development, 0x00, verUS,
-    "0.3d",
-    "0.3d, looks up audio CDs on GnuDB"
+    0x00, 0x40, release, 0x00, verUS,
+    "0.4",
+    "0.4, looks up audio CDs on GnuDB"
 };
 
 resource 'MBAR' (128) { { 128, 129, 130 } };
@@ -23,9 +27,10 @@ resource 'MENU' (128) {
 };
 
 resource 'MENU' (129) {
-    129, textMenuProc, 0x7FFFFFFD, enabled, "File",
+    129, textMenuProc, 0x7FFFFFFB, enabled, "File",
     {
         "Look Up CD", noIcon, "L", noMark, plain;
+        "Preferences...", noIcon, noKey, noMark, plain;
         "-", noIcon, noKey, noMark, plain;
         "Quit", noIcon, "Q", noMark, plain;
     }
@@ -58,7 +63,7 @@ resource 'DITL' (128) {
     {
         { 95, 270, 115, 340 }, Button { enabled, "OK" };
         { 12, 20, 85, 340 }, StaticText { disabled,
-            "TrackNamer 0.3d\0x0D\0x0DLooks up the inserted audio CD on GnuDB and saves "
+            "TrackNamer 0.4\0x0D\0x0DLooks up the inserted audio CD on GnuDB and saves "
             "the disc and track titles for AppleCD Audio Player." };
     }
 };
@@ -136,4 +141,39 @@ resource 'SIZE' (-1) {
     reserved, reserved, reserved,
     512 * 1024,
     384 * 1024
+};
+
+/* Preferences */
+resource 'DLOG' (133) {
+    { 0, 0, 250, 360 }, dBoxProc, visible, noGoAway, 0, 133, "", alertPositionMainScreen
+};
+resource 'DITL' (133) {
+    {
+        { 215, 270, 235, 345 }, Button { enabled, "Save" };
+        { 215, 180, 235, 255 }, Button { enabled, "Cancel" };
+        { 215, 15, 235, 95 }, Button { enabled, "Defaults" };
+        { 15, 15, 31, 115 }, StaticText { disabled, "GnuDB server:" };
+        { 15, 120, 31, 345 }, EditText { enabled, "" };
+        { 43, 15, 59, 115 }, StaticText { disabled, "Port:" };
+        { 43, 120, 59, 180 }, EditText { enabled, "" };
+        { 71, 15, 87, 115 }, StaticText { disabled, "Hello name:" };
+        { 71, 120, 87, 260 }, EditText { enabled, "" };
+        { 101, 15, 117, 115 }, StaticText { disabled, "Disc title:" };
+        { 101, 120, 119, 345 }, RadioButton { enabled, "Artist - Album" };
+        { 121, 120, 139, 345 }, RadioButton { enabled, "Album only" };
+        { 149, 15, 167, 345 }, CheckBox { enabled, "Open AppleCD Audio Player after saving" };
+        { 177, 15, 207, 345 }, StaticText { disabled,
+            "GnuDB asks for a name with each lookup. It doesn't need to be a real one." };
+    }
+};
+
+/* Finder bundle: ties the icon to creator 'TrkN'. */
+data 'TrkN' (0, "Owner resource") { $"0E" "TrackNamer 0.4" };
+resource 'FREF' (128) { 'APPL', 0, "" };
+resource 'BNDL' (128) {
+    'TrkN', 0,
+    {
+        'ICN#', { 0, 128 };
+        'FREF', { 0, 128 };
+    }
 };

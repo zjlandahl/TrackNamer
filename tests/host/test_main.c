@@ -5,6 +5,7 @@ void test_discid(void);
 void test_charset(void);
 void test_cddb(void);
 void test_cdremote(void);
+void test_prefs(void);
 
 int main(void)
 {
@@ -13,6 +14,7 @@ int main(void)
         {"charset", test_charset},
         {"cddb", test_cddb},
         {"cdremote", test_cdremote},
+        {"prefs", test_prefs},
     };
     unsigned i;
     for (i = 0; i < sizeof suites / sizeof suites[0]; i++) {

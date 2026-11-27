@@ -178,11 +178,11 @@ Each phase ends with its acceptance criteria met and a short note in **Status**.
   AppleCD Audio Player, and the discs Burt entered by hand are untouched.
 
 ### Phase 4: Polish
-- [ ] Prefs dialog: server, port, hello user, disc title format (`Album` vs `Artist – Album`).
-- [ ] Clear errors: no CD, audio-less CD, no network/DNS, server error, no match.
-- [ ] Truncate titles over 255 bytes cleanly (never split a multi-byte character before conversion).
-- [ ] About box, icon, `SIZE` resource with a sensible memory partition (aim for ≤ 512 KB).
-- [ ] README: install, usage, building.
+- [x] Prefs dialog: server, port, hello user, disc title format (`Album` vs `Artist – Album`).
+- [x] Clear errors: no CD, audio-less CD, no network/DNS, server error, no match.
+- [x] Truncate titles over 255 bytes cleanly (never split a multi-byte character before conversion).
+- [x] About box, icon, `SIZE` resource with a sensible memory partition (aim for ≤ 512 KB).
+- [x] README: install, usage, building.
 
 ### Phase 5 (optional, later)
 - Batch mode: queue several discs. Background-only helper or INIT that runs on CD insert.
@@ -251,6 +251,13 @@ Each phase ends with its acceptance criteria met and a short note in **Status**.
   backup to `CD Remote Programs.bak` before every save, automatic restore on
   any failure, damaged IndX = refuse. Replacing titles also resets that
   disc's play program to default, because titles are stored in play order.
+- Phase 4: **built, awaiting hardware test** (`docs/phase4-checklist.md`).
+  TrackNamer 0.4 (75 KB): Preferences dialog + `TrackNamer Prefs` text file
+  (`src/prefs.c`, host-tested); opens AppleCD Audio Player after saving
+  (Apple Menu Items alias first, then Desktop DB creator 'aucd'); friendlier
+  network error hints; Finder icon (all sizes/depths, `tools/make_icon.py`)
+  with BNDL, bundle bit set by `tools/stage_app.py`; README. 153 C checks +
+  9 Python tests pass.
 
 ## Decisions log
 - 2026-11-27: Phase 0 host tooling in Python (stdlib only); TOC fixtures are a
@@ -268,6 +275,11 @@ Each phase ends with its acceptance criteria met and a short note in **Status**.
   Missing track titles get the player's own "Track %2d" default.
 - 2026-11-27: Unnamed entries (player defaults) are filled in without asking;
   named entries ask Keep/Replace, default Keep.
+- 2026-11-27: Prefs are a plain `key=value` text file (type TEXT/ttxt) so they
+  can be fixed in SimpleText; invalid values fall back to defaults.
+- 2026-11-27: "Open AppleCD Audio Player after saving" defaults to on (the
+  one-click flow in the goals). AppleCD's creator code is unconfirmed, so the
+  launcher looks for "AppleCD Audio Player" in Apple Menu Items first.
 - 2026-11-27: Phase 2 round-trip target is resource *contents* (IndX/ProG/STR#
   bytes), not whole-fork layout, which the Resource Manager owns.
 - 2026-11-27: A disc entry still holding the player's defaults ("Audio CD",

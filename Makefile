@@ -6,7 +6,7 @@ ifeq ($(origin CC),default)
 CC      := gcc
 endif
 CFLAGS  ?= -std=c99 -O1 -g -Wall -Wextra -Wno-unused-parameter -pedantic
-PURE    := src/discid.c src/charset.c src/cddb.c src/cdremote.c
+PURE    := src/discid.c src/charset.c src/cddb.c src/cdremote.c src/prefs.c
 TESTS   := $(wildcard tests/host/*.c)
 EXE     := build/host_tests$(if $(filter Windows_NT,$(OS)),.exe,)
 
