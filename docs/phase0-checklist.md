@@ -6,10 +6,10 @@ so we can confirm the file format before TrackNamer ever writes to it.
 You need: 2–3 audio CDs (ideally different track counts), and a way to move
 files between the LC 575 and the modern machine.
 
-1. **Get TOCDump onto the LC 575.** Built at `tools/tocdump/build/`:
-   - `TOCDump.dsk` — an 800K floppy image (write it to a floppy, or mount it in
-     an emulator / BlueSCSI), or
-   - `TOCDump.bin` — MacBinary; decode on the Mac with StuffIt Expander.
+1. **Get TOCDump onto the LC 575.** On the PC run
+   `python tools/xfer_server.py` (it prints its URL, e.g. `http://10.0.0.143:8000/`).
+   On the LC 575, open that URL in the web browser and download
+   `TOCDump.hqx` (or `TOCDump.bin`), then decode it with StuffIt Expander.
 2. **Make a safety copy first:** duplicate
    `System Folder:Preferences:CD Remote Programs` (if it exists) to the desktop.
 3. For **each** CD:

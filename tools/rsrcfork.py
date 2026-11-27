@@ -152,6 +152,7 @@ def _from_binhex(text):
         if nbits >= 8:
             nbits -= 8
             raw.append((bits >> nbits) & 0xFF)
+            bits &= (1 << nbits) - 1
     out = bytearray()  # undo RLE (0x90 marker)
     i = 0
     while i < len(raw):
@@ -184,3 +185,55 @@ def load_fork(data):
         return "MacBinary", _from_macbinary(data)
     parse_fork(data)  # raises if it isn't one
     return "raw fork", data
+
+
+def macbinary_info(d):
+    """Split a MacBinary file into (name, type, creator, finder_flags, data, rsrc)."""
+    if not _is_macbinary(d):
+        raise ValueError("not a MacBinary file")
+    name = d[2:2 + d[1]].decode("mac_roman")
+    dlen, rlen = struct.unpack(">II", d[83:91])
+    sec2 = struct.unpack(">H", d[120:122])[0] if d[122] >= 129 else 0
+    start = 128 + ((sec2 + 127) & ~127)
+    data = d[start:start + dlen]
+    rstart = start + ((dlen + 127) & ~127)
+    flags = (d[73] << 8) | (d[101] if d[122] >= 129 else 0)
+    return name, d[65:69], d[69:73], flags, data, d[rstart:rstart + rlen]
+
+
+def encode_binhex(name, ftype, creator, flags, data, rsrc):
+    """BinHex 4.0 encode a file (bytes in, bytes out, CR line endings)."""
+    nb = name.encode("mac_roman")[:63]
+    hdr = bytes([len(nb)]) + nb + b"\0" + ftype + creator + struct.pack(
+        ">HII", flags & 0xF8FF, len(data), len(rsrc))  # clear inited/changed bits
+
+    def withcrc(b):
+        return b + struct.pack(">H", _crc_xmodem(b))
+    raw = withcrc(hdr) + withcrc(data) + withcrc(rsrc)
+    rle = bytearray()  # 0x90 run-length encoding
+    i = 0
+    while i < len(raw):
+        b = raw[i]
+        run = 1
+        while i + run < len(raw) and raw[i + run] == b and run < 255:
+            run += 1
+        rle += b"\x90\x00" if b == 0x90 else bytes([b])
+        if run >= 3:
+            rle += bytes([0x90, run])
+        elif run == 2:
+            rle += b"\x90\x00" if b == 0x90 else bytes([b])
+        i += run
+    chars = []
+    bits = nbits = 0
+    for b in rle:
+        bits = (bits << 8) | b
+        nbits += 8
+        while nbits >= 6:
+            nbits -= 6
+            chars.append(_HQX[(bits >> nbits) & 0x3F])
+        bits &= (1 << nbits) - 1
+    if nbits:
+        chars.append(_HQX[(bits << (6 - nbits)) & 0x3F])
+    body = ":" + "".join(chars) + ":"
+    lines = [body[i:i + 64] for i in range(0, len(body), 64)]
+    return ("(This file must be converted with BinHex 4.0)\r" + "\r".join(lines) + "\r").encode("ascii")

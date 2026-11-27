@@ -240,6 +240,10 @@ Each phase ends with its acceptance criteria met and a short note in **Status**.
   (no email required). Still a pref.
 - 2026-11-27: Find the CD's drive number from the drive queue rather than
   hard-coding 1 as Sprocket Invaders does.
+- 2026-11-27: Build/file transfer to the LC 575 = `tools/xfer_server.py`, a tiny
+  HTTP/1.0 server on the dev PC (download + upload form). Basilisk II AppleShare
+  was ruled out: it runs on slirp NAT, which can't carry AppleTalk, and bridging
+  needs a TAP driver install. Files from the Mac go up as .hqx/.bin.
 
 ## References
 - Apple Technote DV 25, "CD Remote Programs Database": https://developer.apple.com/library/archive/technotes/dv/dv_25.html

@@ -82,6 +82,13 @@ class Tests(unittest.TestCase):
         self.assertIn("count 4 (= 1 + tracks? True)", text)
         self.assertIn("lead-out address, BCD M:S:F: example.toc.txt", text)
 
+    def test_binhex_roundtrip(self):
+        from rsrcfork import encode_binhex
+        for rsrc in (build_fork(sample_db()), b"\x90" * 300 + b"ab" + b"\0" * 999,
+                     bytes(range(256)) * 20, b"x\x90\x00\x90\x90"):
+            h = encode_binhex("CD Remote Programs", b"rsrc", b"RSED", 0, b"", rsrc)
+            self.assertEqual(load_fork(h), ("BinHex", rsrc))
+
     def test_disc_id_matches_gnudb(self):
         # GnuDB itself computed d50ad513 for these offsets
         # (tests/fixtures/gnudb_session_nomatch.txt). Lead-out = 2775 s.
