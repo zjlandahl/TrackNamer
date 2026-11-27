@@ -227,11 +227,18 @@ Each phase ends with its acceptance criteria met and a short note in **Status**.
   `python tools/test_tools.py`). Still open from §7: OS version / OT (Q2) and
   disc title format (Q3).
 - Phase 1: Retro68 builds and runs on the LC 575 (TOCDump), and the build-transfer
-  method is settled (`tools/xfer_server.py`). Remaining: the TCP banner spike.
+  method is settled (`tools/xfer_server.py`). LC 575 = System 7.6.1 + Open
+  Transport. `src/net.c` (MacTCP API + DNR) and `tools/netspike/` built;
+  **waiting on a NetSpike run on the LC 575** (banner = Phase 1 done).
 
 ## Decisions log
 - 2026-11-27: Phase 0 host tooling in Python (stdlib only); TOC fixtures are a
   small text format (`docs/research.md` §5) written directly by TOCDump.
+- 2026-11-27: Networking uses the **MacTCP driver API** (`.IPP`) + the `dnrp`
+  resolver, not native OT: this Retro68 install has OT libraries only for PPC,
+  and OT on 7.6.1 runs MacTCP-API apps (Netscape 2.02 on the LC 575 does).
+  Structs are declared in `src/net.c` with static offset asserts; the DNR is
+  called through an asm shim (MPW C convention, D2 clobbered).
 - 2026-11-27: Phase 2 round-trip target is resource *contents* (IndX/ProG/STR#
   bytes), not whole-fork layout, which the Resource Manager owns.
 - 2026-11-27: A disc entry still holding the player's defaults ("Audio CD",
