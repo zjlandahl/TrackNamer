@@ -11,9 +11,9 @@
 #include "icon.r"
 
 resource 'vers' (1) {
-    0x00, 0x40, release, 0x00, verUS,
-    "0.4",
-    "0.4, looks up audio CDs on GnuDB"
+    0x00, 0x50, release, 0x00, verUS,
+    "0.5",
+    "0.5, looks up audio CDs on GnuDB"
 };
 
 resource 'MBAR' (128) { { 128, 129, 130 } };
@@ -63,7 +63,7 @@ resource 'DITL' (128) {
     {
         { 95, 270, 115, 340 }, Button { enabled, "OK" };
         { 12, 20, 85, 340 }, StaticText { disabled,
-            "TrackNamer 0.4\0x0D\0x0DLooks up the inserted audio CD on GnuDB and saves "
+            "TrackNamer 0.5\0x0D\0x0DLooks up the inserted audio CD on GnuDB and saves "
             "the disc and track titles for AppleCD Audio Player." };
     }
 };
@@ -145,13 +145,13 @@ resource 'SIZE' (-1) {
 
 /* Preferences */
 resource 'DLOG' (133) {
-    { 0, 0, 250, 360 }, dBoxProc, visible, noGoAway, 0, 133, "", alertPositionMainScreen
+    { 0, 0, 275, 360 }, dBoxProc, visible, noGoAway, 0, 133, "", alertPositionMainScreen
 };
 resource 'DITL' (133) {
     {
-        { 215, 270, 235, 345 }, Button { enabled, "Save" };
-        { 215, 180, 235, 255 }, Button { enabled, "Cancel" };
-        { 215, 15, 235, 95 }, Button { enabled, "Defaults" };
+        { 240, 270, 260, 345 }, Button { enabled, "Save" };
+        { 240, 180, 260, 255 }, Button { enabled, "Cancel" };
+        { 240, 15, 260, 95 }, Button { enabled, "Defaults" };
         { 15, 15, 31, 115 }, StaticText { disabled, "GnuDB server:" };
         { 15, 120, 31, 345 }, EditText { enabled, "" };
         { 43, 15, 59, 115 }, StaticText { disabled, "Port:" };
@@ -162,13 +162,14 @@ resource 'DITL' (133) {
         { 101, 120, 119, 345 }, RadioButton { enabled, "Artist - Album" };
         { 121, 120, 139, 345 }, RadioButton { enabled, "Album only" };
         { 149, 15, 167, 345 }, CheckBox { enabled, "Open AppleCD Audio Player after saving" };
-        { 177, 15, 207, 345 }, StaticText { disabled,
+        { 199, 15, 229, 345 }, StaticText { disabled,
             "GnuDB asks for a name with each lookup. It doesn't need to be a real one." };
+        { 171, 15, 189, 345 }, CheckBox { enabled, "Quit TrackNamer after saving" };
     }
 };
 
 /* Finder bundle: ties the icon to creator 'TrkN'. */
-data 'TrkN' (0, "Owner resource") { $"0E" "TrackNamer 0.4" };
+data 'TrkN' (0, "Owner resource") { $"0E" "TrackNamer 0.5" };
 resource 'FREF' (128) { 'APPL', 0, "" };
 resource 'BNDL' (128) {
     'TrkN', 0,

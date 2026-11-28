@@ -25,3 +25,15 @@
 8. **Error messages (optional):** set the server to `nosuch.example` and
    look up. The window should say the host name wasn't found and suggest
    checking Preferences. Click Defaults, then Save, to restore.
+
+## TrackNamer 0.5: quits after saving
+
+9. Download **TrackNamer.hqx** again and replace 0.4 with it (About should
+   say 0.5).
+   - Preferences should have a new box, "Quit TrackNamer after saving",
+     already checked.
+   - Look up a disc and choose Replace (or use one that still has the
+     default names). After it saves, TrackNamer should quit by itself and
+     leave AppleCD Audio Player in front.
+   - Choosing **Keep**, or a disc GnuDB doesn't know, should leave
+     TrackNamer open so you can read the message.

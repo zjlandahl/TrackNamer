@@ -256,7 +256,11 @@ Each phase ends with its acceptance criteria met and a short note in **Status**.
   (`src/prefs.c`, host-tested); opens AppleCD Audio Player after saving
   (Apple Menu Items alias first, then Desktop DB creator 'aucd'); friendlier
   network error hints; Finder icon (all sizes/depths, `tools/make_icon.py`)
-  with BNDL, bundle bit set by `tools/stage_app.py`; README. 153 C checks +
+  with BNDL, bundle bit set by `tools/stage_app.py`; README. Burt confirmed
+  the icon and the auto-open player on the LC 575.
+  TrackNamer 0.5 (Burt's request): quits itself after a successful save
+  ("Quit TrackNamer after saving" pref, on by default). Awaiting a quick
+  hardware check (`docs/phase4-checklist.md`, step 9). 156 C checks +
   8 Python tests pass.
 
 ## Decisions log
@@ -280,6 +284,9 @@ Each phase ends with its acceptance criteria met and a short note in **Status**.
 - 2026-11-27: "Open AppleCD Audio Player after saving" defaults to on (the
   one-click flow in the goals). AppleCD's creator code is unconfirmed, so the
   launcher looks for "AppleCD Audio Player" in Apple Menu Items first.
+- 2026-11-27: TrackNamer quits after a successful save (Burt's request), so the
+  player is left in front. Pref `quitafter`, default on. Keep, errors and
+  "not found" leave the window open so the message can be read.
 - 2026-11-27: Phase 2 round-trip target is resource *contents* (IndX/ProG/STR#
   bytes), not whole-fork layout, which the Resource Manager owns.
 - 2026-11-27: A disc entry still holding the player's defaults ("Audio CD",

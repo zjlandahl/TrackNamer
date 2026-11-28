@@ -12,6 +12,7 @@ void prefs_default(Prefs *p)
     strcpy(p->host, "localhost");
     p->titleFormat = TITLE_ARTIST_ALBUM;
     p->openPlayer = 1;
+    p->quitAfter = 1;
 }
 
 int prefs_valid_server(const char *s)
@@ -93,6 +94,9 @@ static void apply(Prefs *p, char *key, char *val)
     } else if (!strcmp(key, "openplayer")) {
         if (!strcmp(val, "0") || !strcmp(val, "1"))
             p->openPlayer = val[0] == '1';
+    } else if (!strcmp(key, "quitafter")) {
+        if (!strcmp(val, "0") || !strcmp(val, "1"))
+            p->quitAfter = val[0] == '1';
     }
 }
 
@@ -122,10 +126,11 @@ long prefs_format(const Prefs *p, char *out, long max)
 {
     int n = snprintf(out, (size_t)max,
                      "# TrackNamer settings\r"
-                     "server=%s\rport=%u\ruser=%s\rhost=%s\rtitle=%s\ropenplayer=%d\r",
+                     "server=%s\rport=%u\ruser=%s\rhost=%s\rtitle=%s\ropenplayer=%d\r"
+                     "quitafter=%d\r",
                      p->server, (unsigned)p->port, p->user, p->host,
                      p->titleFormat == TITLE_ALBUM_ONLY ? "album" : "artist-album",
-                     p->openPlayer ? 1 : 0);
+                     p->openPlayer ? 1 : 0, p->quitAfter ? 1 : 0);
     return (n < 0 || n >= max) ? -1 : n;
 }
 

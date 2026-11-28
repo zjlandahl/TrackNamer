@@ -21,9 +21,12 @@ TCP/IP (Open Transport or MacTCP) should work.
 1. Insert an audio CD and open TrackNamer.
 2. It reads the CD, looks it up on GnuDB and saves the titles. If GnuDB has
    several entries for the disc, pick one from the list.
-3. When it's done it opens AppleCD Audio Player (you can turn this off).
+3. When it's done it opens AppleCD Audio Player and quits. You can turn
+   either of these off in Preferences.
 
-While TrackNamer is open, inserting another CD looks that one up as well.
+If a lookup doesn't end in a save (you chose Keep, or GnuDB doesn't know the
+disc), TrackNamer stays open. While it's open, inserting another CD looks
+that one up as well.
 **File > Look Up CD** (Cmd-L) repeats the lookup. **Cmd-.** or **Esc**
 cancels a lookup.
 
@@ -60,6 +63,7 @@ user=tracknamer
 host=localhost
 title=artist-album        (or: album)
 openplayer=1
+quitafter=1
 ```
 
 Invalid lines are ignored and the defaults are used instead.

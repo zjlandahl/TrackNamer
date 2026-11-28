@@ -9,6 +9,7 @@
  *     host=localhost
  *     title=artist-album        (or: album)
  *     openplayer=1
+ *     quitafter=1
  */
 #ifndef PREFS_H
 #define PREFS_H
@@ -25,6 +26,7 @@ typedef struct Prefs {
     char host[PREFS_SERVER_MAX];    /* CDDB hello host name */
     TitleFormat titleFormat;
     int openPlayer;                 /* open AppleCD Audio Player after saving */
+    int quitAfter;                  /* quit TrackNamer after a successful save */
 } Prefs;
 
 void prefs_default(Prefs *p);

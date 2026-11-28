@@ -13,6 +13,7 @@ void test_prefs(void)
     CHECK_EQ_INT(p.port, 8880);
     CHECK_EQ_INT(p.titleFormat, TITLE_ARTIST_ALBUM);  /* Burt's choice */
     CHECK_EQ_INT(p.openPlayer, 1);
+    CHECK_EQ_INT(p.quitAfter, 1);
     CHECK(prefs_hello_cmd(&p, "0.4", buf, sizeof buf) > 0);
     CHECK_EQ_STR(buf, "cddb hello tracknamer localhost TrackNamer 0.4");  /* GnuDB accepted this */
 
@@ -22,6 +23,7 @@ void test_prefs(void)
     strcpy(p.user, "burt");
     p.titleFormat = TITLE_ALBUM_ONLY;
     p.openPlayer = 0;
+    p.quitAfter = 0;
     n = prefs_format(&p, buf, sizeof buf);
     CHECK(n > 0 && !strchr(buf, '\n'));
     prefs_default(&q);
@@ -32,6 +34,7 @@ void test_prefs(void)
     CHECK_EQ_STR(q.host, "localhost");
     CHECK_EQ_INT(q.titleFormat, TITLE_ALBUM_ONLY);
     CHECK_EQ_INT(q.openPlayer, 0);
+    CHECK_EQ_INT(q.quitAfter, 0);
     CHECK_EQ_INT(prefs_format(&p, buf, 20), -1);
 
     /* LF / CRLF files, spaces, comments, unknown keys */
@@ -48,7 +51,7 @@ void test_prefs(void)
     prefs_default(&q);
     {
         const char *t = "server=bad host\rport=99999\ruser=has space\rtitle=weird\r"
-                        "openplayer=yes\rport=0\rserver=..\r";
+                        "openplayer=yes\rquitafter=2\rport=0\rserver=..\r";
         prefs_parse(&q, t, (long)strlen(t));
     }
     CHECK_EQ_STR(q.server, "gnudb.gnudb.org");
@@ -56,6 +59,7 @@ void test_prefs(void)
     CHECK_EQ_STR(q.user, "tracknamer");
     CHECK_EQ_INT(q.titleFormat, TITLE_ARTIST_ALBUM);
     CHECK_EQ_INT(q.openPlayer, 1);
+    CHECK_EQ_INT(q.quitAfter, 1);
 
     /* garbage / binary never crashes */
     prefs_default(&q);

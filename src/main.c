@@ -31,7 +31,7 @@
 #include "prefs.h"
 #include "prefs_mac.h"
 
-#define kVersion "0.4"
+#define kVersion "0.5"
 #define kTimeout 30
 
 enum { mApple = 128, mFile = 129, mEdit = 130 };
@@ -421,6 +421,8 @@ static void SaveTitles(const DiscTOC *toc, const CddbEntry *entry)
     } else {
         Say("Couldn't open AppleCD Audio Player (error %d); open it from the Apple menu.", err);
     }
+    if (gPrefs.quitAfter)
+        gQuit = 1;  /* the main loop ends; the player comes to the front */
 }
 
 static void DoLookup(int quietIfNoDisc)
@@ -479,7 +481,7 @@ static void DiskInserted(void)
 /* ------------------------------------------------------------ preferences */
 
 enum { pSave = 1, pCancel = 2, pDefaults = 3, pServer = 5, pPort = 7, pUser = 9,
-       pArtistAlbum = 11, pAlbumOnly = 12, pOpenPlayer = 13 };
+       pArtistAlbum = 11, pAlbumOnly = 12, pOpenPlayer = 13, pQuitAfter = 15 };
 
 static void SetItemText(DialogPtr d, short item, const char *c)
 {
@@ -534,6 +536,7 @@ static void FillPrefs(DialogPtr d, const Prefs *p)
     SetCtl(d, pArtistAlbum, p->titleFormat == TITLE_ARTIST_ALBUM);
     SetCtl(d, pAlbumOnly, p->titleFormat == TITLE_ALBUM_ONLY);
     SetCtl(d, pOpenPlayer, p->openPlayer);
+    SetCtl(d, pQuitAfter, p->quitAfter);
     SelectDialogItemText(d, pServer, 0, 32767);
 }
 
@@ -563,8 +566,8 @@ static void DoPrefsDialog(void)
         } else if (item == pArtistAlbum || item == pAlbumOnly) {
             SetCtl(d, pArtistAlbum, item == pArtistAlbum);
             SetCtl(d, pAlbumOnly, item == pAlbumOnly);
-        } else if (item == pOpenPlayer) {
-            SetCtl(d, pOpenPlayer, !GetCtl(d, pOpenPlayer));
+        } else if (item == pOpenPlayer || item == pQuitAfter) {
+            SetCtl(d, item, !GetCtl(d, item));
         } else if (item == pSave) {
             GetItemText(d, pServer, buf, sizeof buf);
             if (!prefs_valid_server(buf)) {
@@ -589,6 +592,7 @@ static void DoPrefsDialog(void)
             strcpy(p.user, buf);
             p.titleFormat = GetCtl(d, pAlbumOnly) ? TITLE_ALBUM_ONLY : TITLE_ARTIST_ALBUM;
             p.openPlayer = GetCtl(d, pOpenPlayer);
+            p.quitAfter = GetCtl(d, pQuitAfter);
             gPrefs = p;
             if ((err = PrefsSave(&gPrefs)) != noErr)
                 Say("Couldn't save preferences (error %d); using them until you quit.", err);
