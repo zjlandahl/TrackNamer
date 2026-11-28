@@ -131,3 +131,7 @@ accepts uploads. Use BinHex or MacBinary for files with resource forks.
 
 Disc data comes from GnuDB. The "CD Remote Programs" format follows Apple
 Technote DV 25, checked against real files written by AppleCD Audio Player.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
