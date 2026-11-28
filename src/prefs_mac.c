@@ -97,7 +97,7 @@ static OSErr FindInAppleMenu(FSSpec *app)
 }
 
 /* Desktop Database lookup by creator, on every mounted volume. */
-static OSErr FindByCreator(OSType creator, FSSpec *app)
+OSErr FindAppByCreator(OSType creator, FSSpec *app)
 {
     HParamBlockRec vpb;
     DTPBRec dt;
@@ -129,7 +129,7 @@ OSErr OpenAppleCDPlayer(void)
     FSSpec app;
     LaunchParamBlockRec lp;
 
-    if (FindInAppleMenu(&app) != noErr && FindByCreator('aucd', &app) != noErr)
+    if (FindInAppleMenu(&app) != noErr && FindAppByCreator('aucd', &app) != noErr)
         return fnfErr;
     memset(&lp, 0, sizeof lp);
     lp.launchBlockID = extendedBlock;

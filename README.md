@@ -30,6 +30,17 @@ that one up as well.
 **File > Look Up CD** (Cmd-L) repeats the lookup. **Cmd-.** or **Esc**
 cancels a lookup.
 
+### Automatic lookups (TrackNamer Helper)
+
+Put **TrackNamer Helper** in `System Folder:Startup Items`. It's a tiny
+background-only app (96K, no window or menu) that watches the CD drive. When
+you insert a disc that isn't in CD Remote Programs yet, or still has the
+player's default names, it opens TrackNamer. Discs that already have names
+are left alone. The helper only reads the database; TrackNamer does all the
+writing. To turn it off, drag it out of Startup Items and restart.
+
+### Settings
+
 Disc titles are saved as `Artist - Album` by default. **File > Preferences…**
 switches this to just `Album`. The dialog also sets the server, port, and
 the name sent to GnuDB. GnuDB asks for a name with each lookup; it doesn't
@@ -92,8 +103,8 @@ make test          # host unit tests (Windows: mingw32-make test)
 ./build-mac.sh     # in WSL/Linux with Retro68 built at ~/Retro68-build
 ```
 
-`build-mac.sh` writes `build-mac/TrackNamer.bin` and stages
-`transfer/TrackNamer.bin` and `.hqx` with the Finder bundle flag set.
+`build-mac.sh` builds both apps and stages `transfer/TrackNamer.bin`,
+`transfer/TrackNamer Helper.bin` and their `.hqx` copies, with the Finder bundle flag set.
 `tools/xfer_server.py` serves `transfer/` to the Mac's web browser and
 accepts uploads. Use BinHex or MacBinary for files with resource forks.
 
@@ -111,6 +122,7 @@ accepts uploads. Use BinHex or MacBinary for files with resource forks.
 | `src/net.c` | TCP and name lookup through the MacTCP API (works on Open Transport) |
 | `src/cdremote_mac.c` | Safe database writes through the Resource Manager |
 | `src/prefs_mac.c` | Prefs file; finding and launching AppleCD Audio Player |
+| `src/helper.c` | TrackNamer Helper: background-only, opens TrackNamer for new discs |
 | `tests/host/` | C unit tests against real fixtures from the LC 575 |
 | `tools/` | Host tools (resource-fork dumper, GnuDB lookup, transfer server, icon generator) plus the TOCDump and NetSpike test apps |
 | `docs/research.md` | Confirmed format facts, with the fixtures that prove them |

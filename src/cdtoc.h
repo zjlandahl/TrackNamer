@@ -22,4 +22,11 @@ int CDReadTOC(DiscTOC *toc, OSErr *osErr);
 /* Number of audio tracks (control bit 2 clear). */
 int CDAudioTrackCount(const DiscTOC *toc);
 
+/* The CD drive's number (from the drive queue), or 0 if .AppleCD is missing. */
+short CDDriveNumber(void);
+
+/* Nonzero if a disc is in `drive`: a volume is mounted on it, or the
+   driver's disk-in-place flag is set. Cheap enough to poll. */
+int CDDiscPresent(short drive);
+
 #endif

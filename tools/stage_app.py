@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Prepare a Retro68-built app for the LC 575.
 
-usage: stage_app.py <App.bin (MacBinary from Retro68)> <outdir>
+usage: stage_app.py <App.bin (MacBinary from Retro68)> <outdir> [Mac name]
 
 Sets the Finder "has bundle" flag (Rez can't), so the Finder uses the app's
 BNDL/icon, clears "inited" so the Finder registers it, then writes
 <outdir>/<name>.bin (MacBinary II, CRC fixed) and <outdir>/<name>.hqx.
+The optional Mac name renames the file (CMake targets can't have spaces).
 """
 import os
 import struct
@@ -19,11 +20,18 @@ INITED = 0x0100
 
 
 def main(argv):
-    if len(argv) != 3:
+    if len(argv) not in (3, 4):
         print(__doc__)
         return 2
     with open(argv[1], "rb") as fh:
         mb = bytearray(fh.read())
+    if len(argv) == 4:
+        new = argv[3].encode("mac_roman")
+        if not 1 <= len(new) <= 31:
+            print("Mac name must be 1..31 characters")
+            return 2
+        mb[1] = len(new)
+        mb[2:65] = new.ljust(63, bytes(1))
     name, ftype, creator, flags, data, rsrc = macbinary_info(bytes(mb))
     flags = (flags | HAS_BUNDLE) & ~INITED
     mb[73] = flags >> 8           # Finder flags, high byte

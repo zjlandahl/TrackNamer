@@ -266,7 +266,13 @@ Each phase ends with its acceptance criteria met and a short note in **Status**.
     save intact.
   - 0.6.1: the Keep/Replace alert is tall enough for two 3-line titles.
   - 164 C checks + 8 Python tests pass.
-- Phase 5 (optional): not started.
+- Phase 5 (optional): **TrackNamer Helper 0.1 built, awaiting hardware
+  test** (`docs/phase5-checklist.md`). Background-only app (`src/helper.c`,
+  96K partition, ~40 KB code) for Startup Items: polls the CD drive every
+  2 s (mounted volume or disk-in-place flag), reads the TOC of a new disc,
+  checks CD Remote Programs read-only, and launches TrackNamer only for
+  discs that are missing or still have the player's default names.
+  164 C checks + 9 Python tests pass.
 
 ## Decisions log
 - 2026-11-27: Phase 0 host tooling in Python (stdlib only); TOC fixtures are a
@@ -298,6 +304,12 @@ Each phase ends with its acceptance criteria met and a short note in **Status**.
   with the right length byte but only 67 bytes intact
   (`transfer/uploads/CD Remote Programs.bak-174400.bin`, disc 32027).
   Titles up to 49 characters are confirmed safe; 63 is the Str63 limit.
+- 2026-11-27: Phase 5 auto-lookup is a background-only **launcher**, not an
+  INIT and not a second copy of the lookup: it can't show dialogs, so all
+  choices, writes and safety checks stay in TrackNamer. It skips discs that
+  already have names (no Keep/Replace prompt on every insert) and never
+  writes. Burt chose this over an INIT (crash risk) and a full background
+  lookup (~400K resident, no dialogs).
 - 2026-11-27: Phase 2 round-trip target is resource *contents* (IndX/ProG/STR#
   bytes), not whole-fork layout, which the Resource Manager owns.
 - 2026-11-27: A disc entry still holding the player's defaults ("Audio CD",

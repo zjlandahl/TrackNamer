@@ -12,3 +12,15 @@ target_include_directories(TrackNamer PRIVATE src)
 set_target_properties(TrackNamer PROPERTIES
     COMPILE_OPTIONS "-ffunction-sections;-Wall;-Wno-multichar"
     LINK_FLAGS "-Wl,-gc-sections -Wl,--mac-strip-macsbug")
+
+# Background-only helper for Startup Items: launches TrackNamer when a new
+# audio CD is inserted. Staged as "TrackNamer Helper".
+add_application(TrackNamerHelper
+    src/helper.c src/cdtoc.c src/prefs_mac.c
+    src/discid.c src/charset.c src/cdremote.c src/prefs.c
+    src/helper.r
+    CREATOR TrkH)
+target_include_directories(TrackNamerHelper PRIVATE src)
+set_target_properties(TrackNamerHelper PROPERTIES
+    COMPILE_OPTIONS "-ffunction-sections;-Wall;-Wno-multichar"
+    LINK_FLAGS "-Wl,-gc-sections -Wl,--mac-strip-macsbug")

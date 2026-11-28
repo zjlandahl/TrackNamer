@@ -89,6 +89,26 @@ class Tests(unittest.TestCase):
             h = encode_binhex("CD Remote Programs", b"rsrc", b"RSED", 0, b"", rsrc)
             self.assertEqual(load_fork(h), ("BinHex", rsrc))
 
+    def test_stage_app_rename(self):
+        import stage_app
+        from rsrcfork import macbinary_info
+        tmp = os.path.join(os.environ.get("TEMP", "/tmp"), "stage_test")
+        os.makedirs(tmp, exist_ok=True)
+        src = os.path.join(tmp, "TrackNamerHelper.bin")
+        with open(src, "wb") as f:
+            f.write(macbinary(build_fork(sample_db()), name=b"TrackNamerHelper"))
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(stage_app.main(["x", src, tmp, "TrackNamer Helper"]), 0)
+        with open(os.path.join(tmp, "TrackNamer Helper.bin"), "rb") as f:
+            mb = f.read()
+        name, _, _, flags, _, rsrc = macbinary_info(mb)
+        self.assertEqual(name, "TrackNamer Helper")
+        self.assertEqual(mb[2 + len(name)], 0)  # old, longer name fully cleared
+        self.assertTrue(flags & 0x2000)
+        self.assertEqual(struct.unpack(">H", mb[124:126])[0], _crc_xmodem(mb[:124]))
+        with open(os.path.join(tmp, "TrackNamer Helper.hqx"), "rb") as f:
+            self.assertEqual(load_fork(f.read()), ("BinHex", rsrc))
+
     def test_real_lc575_database(self):
         # Written by AppleCD Audio Player on Burt's LC 575 (2026-11-27).
         fx = os.path.join(HERE, "..", "tests", "fixtures")

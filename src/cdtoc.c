@@ -98,3 +98,36 @@ int CDAudioTrackCount(const DiscTOC *toc)
             n++;
     return n;
 }
+
+short CDDriveNumber(void)
+{
+    short ref;
+    if (OpenDriver("\p.AppleCD", &ref) != noErr)
+        return 0;
+    return FindCDDrive(ref);
+}
+
+int CDDiscPresent(short drive)
+{
+    QHdrPtr q = &LMGetDrvQHdr();
+    DrvQEl *e;
+    HParamBlockRec pb;
+    short i;
+
+    /* a mounted volume on the CD drive (Audio CD Access mounts audio CDs) */
+    for (i = 1;; i++) {
+        memset(&pb, 0, sizeof pb);
+        pb.volumeParam.ioVolIndex = i;
+        if (PBHGetVInfoSync(&pb) != noErr)
+            break;
+        if (pb.volumeParam.ioVDrvInfo == drive)
+            return 1;
+    }
+    /* or the driver's "disk in place" byte, 3 bytes before the queue element */
+    for (e = (DrvQEl *)q->qHead; e; e = (DrvQEl *)e->qLink)
+        if (e->dQDrive == drive) {
+            unsigned char dip = ((unsigned char *)e)[-3];
+            return dip == 1 || dip == 2;
+        }
+    return 0;
+}

@@ -13,4 +13,8 @@ OSErr PrefsSave(const Prefs *p);
    Desktop Database). Returns fnfErr if it can't be found. */
 OSErr OpenAppleCDPlayer(void);
 
+/* Find an application by creator code in the Desktop Database of any
+   mounted volume. Returns fnfErr if there is none. */
+OSErr FindAppByCreator(OSType creator, FSSpec *app);
+
 #endif

@@ -6,5 +6,8 @@ cd "$(dirname "$0")"
 mkdir -p build-mac && cd build-mac
 cmake .. -DCMAKE_TOOLCHAIN_FILE=$HOME/Retro68-build/toolchain/m68k-apple-macos/cmake/retro68.toolchain.cmake >/dev/null
 make 2>&1
-ls -la TrackNamer.bin
-if command -v python3 >/dev/null; then python3 ../tools/stage_app.py TrackNamer.bin ../transfer; fi
+ls -la TrackNamer.bin TrackNamerHelper.bin
+if command -v python3 >/dev/null; then
+    python3 ../tools/stage_app.py TrackNamer.bin ../transfer
+    python3 ../tools/stage_app.py TrackNamerHelper.bin ../transfer "TrackNamer Helper"
+fi
