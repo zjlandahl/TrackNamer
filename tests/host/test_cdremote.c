@@ -127,12 +127,31 @@ void test_cdremote(void)
         CHECK(!memcmp(s, "O\xD5 Little Town Of Bethlehem", 27));
         CHECK_EQ_INT(strn_get(buf, n, 1, &s), 8);               /* missing -> default */
         CHECK(!memcmp(s, "Track  1", 8));
-        CHECK_EQ_INT(strn_get(buf, n, 12, &s), 255);            /* long title capped */
+        CHECK_EQ_INT(strn_get(buf, n, 12, &s), STRN_TITLE_MAX); /* long title fitted */
+        CHECK_EQ_INT(s[STRN_TITLE_MAX - 1], 0xC9);
         CHECK(!strn_is_default(buf, n));
         n = strn_build_from_entry(ce, TITLE_ALBUM_ONLY, buf);
         CHECK_EQ_INT(strn_get(buf, n, 0, &s), 21);
         CHECK(!memcmp(s, "Christmas In The Aire", 21));
         free(ce);
+    }
+
+    /* titles the player can hold: the real title it damaged on the LC 575 */
+    {
+        uint8_t m[256];
+        const char *cb = "A Charlie Brown Christmas: The Original Sound Track "
+                         "Recording of the CBS Television Special";
+        int k = (int)strlen(cb);
+        CHECK_EQ_INT(k, 91);
+        memcpy(m, cb, k);
+        k = strn_fit_title(m, k);
+        CHECK(k <= STRN_TITLE_MAX);
+        CHECK_EQ_INT(k, 62);  /* 61 chars, trailing space dropped, + ellipsis */
+        CHECK(!memcmp(m, "A Charlie Brown Christmas: The Original Sound Track Recording\xC9", 62));
+        memcpy(m, cb, 63);
+        CHECK_EQ_INT(strn_fit_title(m, 63), 63);  /* exactly 63: unchanged */
+        CHECK(!memcmp(m, cb, 63));
+        CHECK_EQ_INT(strn_fit_title(m, 0), 0);
     }
 
     (void)t;

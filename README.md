@@ -50,6 +50,9 @@ need to be a real one, and the default is `tracknamer`.
   tracks in order. AppleCD Audio Player stores the titles in play order, so a
   custom program would no longer line up with them.
 - If the database looks damaged, TrackNamer leaves it alone.
+- Titles longer than 63 characters are shortened and end in "…".
+  AppleCD Audio Player displays longer titles, but it damages them when it
+  saves the database.
 
 ## Settings file
 

@@ -11,9 +11,9 @@
 #include "icon.r"
 
 resource 'vers' (1) {
-    0x00, 0x50, release, 0x00, verUS,
-    "0.5",
-    "0.5, looks up audio CDs on GnuDB"
+    0x00, 0x60, release, 0x00, verUS,
+    "0.6",
+    "0.6, looks up audio CDs on GnuDB"
 };
 
 resource 'MBAR' (128) { { 128, 129, 130 } };
@@ -63,7 +63,7 @@ resource 'DITL' (128) {
     {
         { 95, 270, 115, 340 }, Button { enabled, "OK" };
         { 12, 20, 85, 340 }, StaticText { disabled,
-            "TrackNamer 0.5\0x0D\0x0DLooks up the inserted audio CD on GnuDB and saves "
+            "TrackNamer 0.6\0x0D\0x0DLooks up the inserted audio CD on GnuDB and saves "
             "the disc and track titles for AppleCD Audio Player." };
     }
 };
@@ -169,7 +169,7 @@ resource 'DITL' (133) {
 };
 
 /* Finder bundle: ties the icon to creator 'TrkN'. */
-data 'TrkN' (0, "Owner resource") { $"0E" "TrackNamer 0.5" };
+data 'TrkN' (0, "Owner resource") { $"0E" "TrackNamer 0.6" };
 resource 'FREF' (128) { 'APPL', 0, "" };
 resource 'BNDL' (128) {
     'TrkN', 0,

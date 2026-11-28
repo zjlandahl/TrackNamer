@@ -24,6 +24,15 @@
 /* Max STR# size: count + 100 strings of 1+255 bytes. */
 #define STRN_MAX (2 + 100 * 256)
 
+/* Longest title AppleCD Audio Player keeps intact. It holds titles in a
+   Str63-sized buffer: a 91-character disc title came back from the player
+   with only the first 67 bytes intact (LC 575, 2026-11-27). */
+#define STRN_TITLE_MAX 63
+
+/* Shorten a MacRoman title in place to STRN_TITLE_MAX, ending it with an
+   ellipsis (0xC9) if anything was cut. Returns the new length. */
+int strn_fit_title(uint8_t *s, int n);
+
 typedef struct IndxEntry {
     int ntracks;
     uint8_t length[3];

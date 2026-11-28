@@ -178,6 +178,18 @@ int strn_is_default(const uint8_t *strn, long len)
     return 1;
 }
 
+int strn_fit_title(uint8_t *s, int n)
+{
+    if (n <= STRN_TITLE_MAX)
+        return n;
+    n = STRN_TITLE_MAX - 1;
+    while (n > 0 && (s[n - 1] == ' ' || s[n - 1] == ',' || s[n - 1] == ':' ||
+                     s[n - 1] == ';' || s[n - 1] == '-'))
+        n--;
+    s[n++] = 0xC9;  /* MacRoman ellipsis */
+    return n;
+}
+
 long strn_build_from_entry(const CddbEntry *e, TitleFormat fmt, uint8_t *out)
 {
     /* heap, not stack: ~26 KB of conversion buffers is a lot for a 68k stack */
@@ -193,6 +205,7 @@ long strn_build_from_entry(const CddbEntry *e, TitleFormat fmt, uint8_t *out)
         lens[0] = text_to_macroman(title, (int)strlen(title), mac[0], 255);
         if (lens[0] == 0)
             lens[0] = sprintf((char *)mac[0], "Audio CD");
+        lens[0] = strn_fit_title(mac[0], lens[0]);
         strs[0] = mac[0];
         for (t = 1; t <= n; t++) {
             const char *raw = e->ttitle[t - 1];
@@ -201,6 +214,7 @@ long strn_build_from_entry(const CddbEntry *e, TitleFormat fmt, uint8_t *out)
                 lens[t]--;
             if (lens[t] == 0)
                 lens[t] = default_track_name(t, (char *)mac[t]);
+            lens[t] = strn_fit_title(mac[t], lens[t]);
             strs[t] = mac[t];
         }
         len = strn_build(strs, lens, n + 1, out);

@@ -260,8 +260,10 @@ Each phase ends with its acceptance criteria met and a short note in **Status**.
   the icon and the auto-open player on the LC 575.
   TrackNamer 0.5 (Burt's request): quits itself after a successful save
   ("Quit TrackNamer after saving" pref, on by default). Awaiting a quick
-  hardware check (`docs/phase4-checklist.md`, step 9). 156 C checks +
-  8 Python tests pass.
+  hardware check (`docs/phase4-checklist.md`, step 9). Steps 5, 7, 8 passed.
+  TrackNamer 0.6: titles cut to 63 characters, because the player damages
+  longer ones when it saves (see Decisions log). Awaiting step 10.
+  164 C checks + 8 Python tests pass.
 
 ## Decisions log
 - 2026-11-27: Phase 0 host tooling in Python (stdlib only); TOC fixtures are a
@@ -287,6 +289,12 @@ Each phase ends with its acceptance criteria met and a short note in **Status**.
 - 2026-11-27: TrackNamer quits after a successful save (Burt's request), so the
   player is left in front. Pref `quitafter`, default on. Keep, errors and
   "not found" leave the window open so the message can be read.
+- 2026-11-27: Titles are cut to **63 characters** (ending in "…" when cut).
+  AppleCD Audio Player shows longer titles but keeps them in a Str63-sized
+  buffer: a 91-character disc title written by 0.4 came back from the player
+  with the right length byte but only 67 bytes intact
+  (`transfer/uploads/CD Remote Programs.bak-174400.bin`, disc 32027).
+  Titles up to 49 characters are confirmed safe; 63 is the Str63 limit.
 - 2026-11-27: Phase 2 round-trip target is resource *contents* (IndX/ProG/STR#
   bytes), not whole-fork layout, which the Resource Manager owns.
 - 2026-11-27: A disc entry still holding the player's defaults ("Audio CD",

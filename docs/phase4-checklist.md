@@ -37,3 +37,17 @@
      leave AppleCD Audio Player in front.
    - Choosing **Keep**, or a disc GnuDB doesn't know, should leave
      TrackNamer open so you can read the message.
+
+## TrackNamer 0.6: long titles
+
+10. Download **TrackNamer.hqx** again (About should say 0.6). Keep
+    Preferences on **Album only** for this test.
+    - Insert A Charlie Brown Christmas, pick the entry with the long title,
+      and choose **Replace** (the old name in the alert will look garbled,
+      which is expected).
+    - The player should open showing
+      "A Charlie Brown Christmas: The Original Sound Track Recording…".
+    - **Quit the player** (this is when it saves), then look up the disc
+      again with TrackNamer. The "already has names" alert should show the
+      same title with no garbage after it. Click Keep.
+    - Switch back to "Artist - Album" if you prefer it.

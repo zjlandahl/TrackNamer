@@ -31,7 +31,7 @@
 #include "prefs.h"
 #include "prefs_mac.h"
 
-#define kVersion "0.5"
+#define kVersion "0.6"
 #define kTimeout 30
 
 enum { mApple = 128, mFile = 129, mEdit = 130 };
