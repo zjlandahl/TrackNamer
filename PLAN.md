@@ -181,6 +181,7 @@ Each phase ends with its acceptance criteria met and a short note in **Status**.
 - [x] Prefs dialog: server, port, hello user, disc title format (`Album` vs `Artist – Album`).
 - [x] Clear errors: no CD, audio-less CD, no network/DNS, server error, no match.
 - [x] Truncate titles over 255 bytes cleanly (never split a multi-byte character before conversion).
+      Then fit them to 63 characters, the most AppleCD Audio Player keeps intact.
 - [x] About box, icon, `SIZE` resource with a sensible memory partition (aim for ≤ 512 KB).
 - [x] README: install, usage, building.
 
@@ -251,21 +252,21 @@ Each phase ends with its acceptance criteria met and a short note in **Status**.
   backup to `CD Remote Programs.bak` before every save, automatic restore on
   any failure, damaged IndX = refuse. Replacing titles also resets that
   disc's play program to default, because titles are stored in play order.
-- Phase 4: **built, awaiting hardware test** (`docs/phase4-checklist.md`).
-  TrackNamer 0.4 (75 KB): Preferences dialog + `TrackNamer Prefs` text file
-  (`src/prefs.c`, host-tested); opens AppleCD Audio Player after saving
-  (Apple Menu Items alias first, then Desktop DB creator 'aucd'); friendlier
-  network error hints; Finder icon (all sizes/depths, `tools/make_icon.py`)
-  with BNDL, bundle bit set by `tools/stage_app.py`; README. Burt confirmed
-  the icon and the auto-open player on the LC 575.
-  TrackNamer 0.5 (Burt's request): quits itself after a successful save
-  ("Quit TrackNamer after saving" pref, on by default). Awaiting a quick
-  hardware check (`docs/phase4-checklist.md`, step 9). Steps 5, 7, 8 passed.
-  TrackNamer 0.6: titles cut to 63 characters, because the player damages
-  longer ones when it saves (see Decisions log). Step 10 passed: the cut
-  title survives the player's save intact. 0.6.1 makes the Keep/Replace
-  alert tall enough for two 3-line titles (0.6 cut off the last line).
-  164 C checks + 8 Python tests pass.
+- Phase 4: **done 2026-11-27.** TrackNamer 0.6.1 (75 KB) passed every step
+  of `docs/phase4-checklist.md` on the LC 575.
+  - 0.4: Preferences dialog + `TrackNamer Prefs` text file (`src/prefs.c`,
+    host-tested); opens AppleCD Audio Player after saving (Apple Menu Items
+    alias first, then Desktop DB creator 'aucd'); friendlier network error
+    hints; Finder icon (all sizes/depths, `tools/make_icon.py`) with BNDL,
+    bundle bit set by `tools/stage_app.py`; README.
+  - 0.5 (Burt's request): quits itself after a successful save ("Quit
+    TrackNamer after saving" pref, on by default).
+  - 0.6: titles cut to 63 characters, because the player damages longer ones
+    when it saves (see Decisions log). The cut title survives the player's
+    save intact.
+  - 0.6.1: the Keep/Replace alert is tall enough for two 3-line titles.
+  - 164 C checks + 8 Python tests pass.
+- Phase 5 (optional): not started.
 
 ## Decisions log
 - 2026-11-27: Phase 0 host tooling in Python (stdlib only); TOC fixtures are a
