@@ -222,6 +222,10 @@ Each phase ends with its acceptance criteria met and a short note in **Status**.
 - Keep commits small, with messages that name the phase.
 
 ## Status
+**Project done for now (2026-11-27).** TrackNamer 0.6.1 and TrackNamer Helper
+0.1 are in daily use on the LC 575. Still open, optional: an HTTP lookup
+fallback in case GnuDB's port 8880 is ever blocked.
+
 - Phase 0: **done 2026-11-27.** All §4.4 unknowns settled against a real database
   from the LC 575 (`docs/research.md` §4): IndX length = lead-out address as
   BCD M:S:F; STR# count = 1 + n; version `$1214`. TOCDump runs on the LC 575
