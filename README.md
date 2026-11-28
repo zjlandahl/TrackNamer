@@ -11,8 +11,9 @@ TCP/IP (Open Transport or MacTCP) should work.
 
 ## Install
 
-1. Copy **TrackNamer** anywhere on the Mac. Download `TrackNamer.hqx` or
-   `TrackNamer.bin` and decode it with StuffIt Expander.
+1. Download `TrackNamer.hqx` (and optionally `TrackNamer-Helper.hqx`) from
+   [Releases](https://github.com/zjlandahl/TrackNamer/releases/latest), decode
+   it on the Mac with StuffIt Expander, and put **TrackNamer** anywhere.
 2. Make sure TCP/IP works (for example, a web browser can load a page).
 3. Make sure your network allows outgoing TCP to `gnudb.gnudb.org` port 8880.
 
