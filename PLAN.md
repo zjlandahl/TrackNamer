@@ -186,8 +186,9 @@ Each phase ends with its acceptance criteria met and a short note in **Status**.
 - [x] README: install, usage, building.
 
 ### Phase 5 (optional, later)
-- Batch mode: queue several discs. Background-only helper or INIT that runs on CD insert.
-  Optional HTTP mode as a fallback if port 8880 is ever blocked.
+- [x] Background-only helper that runs on CD insert (TrackNamer Helper).
+- [ ] Batch mode: queue several discs (not needed: the helper covers it).
+- [ ] Optional HTTP mode as a fallback if port 8880 is ever blocked.
 
 ---
 
@@ -266,8 +267,8 @@ Each phase ends with its acceptance criteria met and a short note in **Status**.
     save intact.
   - 0.6.1: the Keep/Replace alert is tall enough for two 3-line titles.
   - 164 C checks + 8 Python tests pass.
-- Phase 5 (optional): **TrackNamer Helper 0.1 built, awaiting hardware
-  test** (`docs/phase5-checklist.md`). Background-only app (`src/helper.c`,
+- Phase 5 (optional): auto-lookup **done 2026-11-27.** TrackNamer Helper 0.1
+  passed `docs/phase5-checklist.md` on the LC 575. Background-only app (`src/helper.c`,
   96K partition, ~40 KB code) for Startup Items: polls the CD drive every
   2 s (mounted volume or disk-in-place flag), reads the TOC of a new disc,
   checks CD Remote Programs read-only, and launches TrackNamer only for
