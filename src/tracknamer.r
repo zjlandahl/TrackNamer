@@ -11,9 +11,9 @@
 #include "icon.r"
 
 resource 'vers' (1) {
-    0x00, 0x60, release, 0x00, verUS,
-    "0.6",
-    "0.6, looks up audio CDs on GnuDB"
+    0x00, 0x61, release, 0x00, verUS,
+    "0.6.1",
+    "0.6.1, looks up audio CDs on GnuDB"
 };
 
 resource 'MBAR' (128) { { 128, 129, 130 } };
@@ -63,7 +63,7 @@ resource 'DITL' (128) {
     {
         { 95, 270, 115, 340 }, Button { enabled, "OK" };
         { 12, 20, 85, 340 }, StaticText { disabled,
-            "TrackNamer 0.6\0x0D\0x0DLooks up the inserted audio CD on GnuDB and saves "
+            "TrackNamer 0.6.1\0x0D\0x0DLooks up the inserted audio CD on GnuDB and saves "
             "the disc and track titles for AppleCD Audio Player." };
     }
 };
@@ -91,15 +91,17 @@ resource 'DITL' (129) {
 /* Disc already named. ^0 = current title, ^1 = GnuDB title.
    Item 1 (default) = Keep: the safe choice. */
 resource 'ALRT' (130) {
-    { 0, 0, 150, 400 }, 130,
+    { 0, 0, 196, 400 }, 130,
     { OK, visible, sound1; OK, visible, sound1; OK, visible, sound1; OK, visible, sound1 },
     alertPositionMainScreen
 };
+/* Text box: 9 lines of Chicago 12 (16 px each). A 63-character title
+   (STRN_TITLE_MAX) wraps to at most 3 lines: 1 + 3 + 1 + 1 + 3 = 9. */
 resource 'DITL' (130) {
     {
-        { 118, 300, 138, 385 }, Button { enabled, "Keep" };
-        { 118, 200, 138, 285 }, Button { enabled, "Replace" };
-        { 10, 70, 110, 385 }, StaticText { disabled,
+        { 164, 300, 184, 385 }, Button { enabled, "Keep" };
+        { 164, 200, 184, 285 }, Button { enabled, "Replace" };
+        { 10, 70, 154, 385 }, StaticText { disabled,
             "This disc already has names:\0x0D\"^0\"\0x0D\0x0DReplace them with GnuDB's titles?\0x0D\"^1\"" };
     }
 };
@@ -169,7 +171,7 @@ resource 'DITL' (133) {
 };
 
 /* Finder bundle: ties the icon to creator 'TrkN'. */
-data 'TrkN' (0, "Owner resource") { $"0E" "TrackNamer 0.6" };
+data 'TrkN' (0, "Owner resource") { $"10" "TrackNamer 0.6.1" };
 resource 'FREF' (128) { 'APPL', 0, "" };
 resource 'BNDL' (128) {
     'TrkN', 0,

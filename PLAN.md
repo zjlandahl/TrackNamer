@@ -262,7 +262,9 @@ Each phase ends with its acceptance criteria met and a short note in **Status**.
   ("Quit TrackNamer after saving" pref, on by default). Awaiting a quick
   hardware check (`docs/phase4-checklist.md`, step 9). Steps 5, 7, 8 passed.
   TrackNamer 0.6: titles cut to 63 characters, because the player damages
-  longer ones when it saves (see Decisions log). Awaiting step 10.
+  longer ones when it saves (see Decisions log). Step 10 passed: the cut
+  title survives the player's save intact. 0.6.1 makes the Keep/Replace
+  alert tall enough for two 3-line titles (0.6 cut off the last line).
   164 C checks + 8 Python tests pass.
 
 ## Decisions log
